@@ -1,0 +1,216 @@
+// backend/src/services/steamService.js
+const axios = require('axios');
+const { userRepository, itemRepository } = require('../repositories');
+
+const STEAM_API = 'https://api.steampowered.com';
+
+const normalizeTitle = (str) =>
+  typeof str === 'string' ? str.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '') : '';
+
+/**
+ * Extract a 64-bit Steam ID from various input formats.
+ * Supports: raw 17-digit ID, full profile URL, /id/vanity URL.
+ */
+async function resolveSteamId(steamInput) {
+  const input = String(steamInput || '').trim();
+
+  // Already a 17-digit numeric ID
+  if (/^\d{17}$/.test(input)) return input;
+
+  // Try to extract vanity name from URL
+  const vanityMatch = input.match(
+    /steamcommunity\.com\/id\/([^/]+)/i
+  );
+  const profileMatch = input.match(
+    /steamcommunity\.com\/profiles\/(\d{17})/i
+  );
+
+  if (profileMatch) return profileMatch[1];
+
+  const vanityName = vanityMatch ? vanityMatch[1] : input;
+
+  const key = process.env.STEAM_API_KEY;
+  if (!key) {
+    const err = new Error('Steam API key not configured');
+    err.statusCode = 500;
+    throw err;
+  }
+
+  try {
+    const { data } = await axios.get(
+      `${STEAM_API}/ISteamUser/ResolveVanityURL/v1`,
+      { params: { key, vanityurl: vanityName } }
+    );
+
+    if (data?.response?.success === 1 && data.response.steamid) {
+      return data.response.steamid;
+    }
+  } catch {
+    // fall through to error below
+  }
+
+  const err = new Error('Не вдалося знайти Steam профіль');
+  err.statusCode = 400;
+  throw err;
+}
+
+/**
+ * Sync a user's Steam library into the backlog.
+ */
+async function syncLibrary(userId, steamInput) {
+  const steamId = await resolveSteamId(steamInput);
+  const key = process.env.STEAM_API_KEY;
+
+  // Fetch owned games
+  const { data: gamesData } = await axios.get(
+    `${STEAM_API}/IPlayerService/GetOwnedGames/v1`,
+    {
+      params: {
+        key,
+        steamid: steamId,
+        include_appinfo: true,
+        include_played_free_games: true,
+      },
+    }
+  );
+
+  const games = gamesData?.response?.games;
+  if (!games || games.length === 0) {
+    const err = new Error(
+      'Профіль приватний або бібліотека порожня. Відкрийте налаштування приватності Steam.'
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // Fetch user profile summary for avatar/name
+  let userProfile = null;
+  try {
+    const { data: profileData } = await axios.get(
+      `${STEAM_API}/ISteamUser/GetPlayerSummaries/v2`,
+      { params: { key, steamids: steamId } }
+    );
+    userProfile = profileData?.response?.players?.[0] || null;
+  } catch {
+    // non-critical, continue without profile
+  }
+
+  // Existing items for this user
+  const existingItems = await itemRepository.findByUser(userId);
+
+  const bulkOps = [];
+  let syncedCount = 0;
+  let importedCount = 0;
+
+  for (const game of games) {
+    const appId = String(game.appid);
+    const steamPlaytime = Math.round((game.playtime_forever || 0) / 60 * 10) / 10;
+    const normalizedSteamTitle = normalizeTitle(game.name);
+
+    // Try to match by steamAppId first, then by normalized title
+    const existing = existingItems.find(
+      (item) =>
+        item.steamAppId === appId ||
+        (item.mediaType === 'game' && normalizeTitle(item.title) === normalizedSteamTitle)
+    );
+
+    if (existing) {
+      const updates = {};
+      if (!existing.steamAppId) updates.steamAppId = appId;
+      if (steamPlaytime > (existing.playtime || 0)) updates.playtime = steamPlaytime;
+      if (steamPlaytime > 0 && existing.status === 'backlog') updates.status = 'playing';
+
+      if (Object.keys(updates).length > 0) {
+        bulkOps.push({
+          updateOne: {
+            filter: { _id: existing._id },
+            update: { $set: updates },
+          },
+        });
+      }
+      syncedCount++;
+    } else {
+      const imgHash = game.img_icon_url || '';
+      const imageUrl = imgHash
+        ? `https://media.steampowered.com/steamcommunity/public/images/apps/${appId}/${imgHash}.jpg`
+        : '';
+
+      bulkOps.push({
+        insertOne: {
+          document: {
+            user: userId,
+            title: game.name,
+            mediaType: 'game',
+            status: steamPlaytime > 0 ? 'playing' : 'backlog',
+            playtime: steamPlaytime,
+            steamAppId: appId,
+            imageUrl,
+          },
+        },
+      });
+      importedCount++;
+    }
+  }
+
+  if (bulkOps.length > 0) {
+    await itemRepository.bulkWrite(bulkOps);
+  }
+
+  await userRepository.updateSteamSync(userId, true, steamId);
+
+  const items = await itemRepository.findByUser(userId);
+
+  return { items, syncedCount, importedCount, userProfile };
+}
+
+/**
+ * Unlink Steam from a user account.
+ */
+async function unlinkSteam(userId) {
+  const updated = await userRepository.updateSteamSync(userId, false, '');
+  return updated;
+}
+
+/**
+ * Read-only live status: check if the user is currently in a Steam game.
+ * Never writes to the database.
+ */
+async function getLiveStatus(userId) {
+  const fallback = { synced: false, inGame: false };
+
+  try {
+    const user = await userRepository.findById(userId);
+    if (!user || !user.steamSynced || !user.steamId || !process.env.STEAM_API_KEY) {
+      return fallback;
+    }
+
+    const key = process.env.STEAM_API_KEY;
+
+    const { data } = await axios.get(
+      `${STEAM_API}/ISteamUser/GetPlayerSummaries/v2`,
+      { params: { key, steamids: user.steamId } }
+    );
+
+    const player = data?.response?.players?.[0];
+    const inGame = !!(player && player.gameextrainfo);
+    const gameTitle = player?.gameextrainfo || null;
+
+    // Read items (no writes!)
+    const items = await itemRepository.findByUser(userId);
+
+    let matchedItemId = null;
+    if (inGame && gameTitle) {
+      const normalizedGame = normalizeTitle(gameTitle);
+      const match = items.find(
+        (item) => normalizeTitle(item.title) === normalizedGame
+      );
+      if (match) matchedItemId = match._id;
+    }
+
+    return { synced: true, inGame, gameTitle, matchedItemId, items };
+  } catch {
+    return fallback;
+  }
+}
+
+module.exports = { resolveSteamId, syncLibrary, unlinkSteam, getLiveStatus };

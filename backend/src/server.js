@@ -9,8 +9,14 @@ const Item = require('./models/Item');
 const Playlist = require('./models/Playlist');
 const Discussion = require('./models/Discussion');
 const { createRateLimiter } = require('./middlewares/rateLimit');
+
 const authRoutes = require('./routes/authRoutes');
+const userRoutes = require('./routes/userRoutes');
 const itemRoutes = require('./routes/itemRoutes');
+const catalogRoutes = require('./routes/catalogRoutes');
+const playlistRoutes = require('./routes/playlistRoutes');
+const discussionRoutes = require('./routes/discussionRoutes');
+const aiRoutes = require('./routes/aiRoutes');
 
 if ((process.env.JWT_SECRET || '').length < 32) {
   throw new Error('Слабкий JWT_SECRET: мінімальна довжина ключа має становити 32 символи');
@@ -56,7 +62,12 @@ const authLimiter = createRateLimiter({
 
 app.use('/api', globalLimiter);
 app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/items', itemRoutes);
+app.use('/api/catalog', catalogRoutes);
+app.use('/api/playlists', playlistRoutes);
+app.use('/api/discussions', discussionRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.use((err, req, res, next) => {
   if (err?.type === 'entity.parse.failed') {
@@ -72,7 +83,7 @@ app.use((err, req, res, next) => {
   return res.status(500).json({ message: 'Помилка сервера' });
 });
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 mongoose
   .connect(process.env.MONGO_URI)
