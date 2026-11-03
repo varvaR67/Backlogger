@@ -17,6 +17,8 @@ const catalogRoutes = require('./routes/catalogRoutes');
 const playlistRoutes = require('./routes/playlistRoutes');
 const discussionRoutes = require('./routes/discussionRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+// ДОДАНО: імпорт маршрутів Steam
+const steamRoutes = require('./routes/steamRoutes');
 
 if ((process.env.JWT_SECRET || '').length < 32) {
   throw new Error('Слабкий JWT_SECRET: мінімальна довжина ключа має становити 32 символи');
@@ -68,6 +70,8 @@ app.use('/api/catalog', catalogRoutes);
 app.use('/api/playlists', playlistRoutes);
 app.use('/api/discussions', discussionRoutes);
 app.use('/api/ai', aiRoutes);
+// ДОДАНО: підключення маршрутів Steam до головного сервера
+app.use('/api/steam', steamRoutes);
 
 app.use((err, req, res, next) => {
   if (err?.type === 'entity.parse.failed') {

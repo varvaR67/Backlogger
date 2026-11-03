@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { authApi } from '../api/authApi.js';
+import useItemsStore from './useItemsStore.js';
 
 export const useAuthStore = create((set) => ({
   token: localStorage.getItem('token') || null,
@@ -40,6 +41,7 @@ export const useAuthStore = create((set) => ({
   logout: () => {
     localStorage.removeItem('token');
     localStorage.removeItem('username');
+    useItemsStore.getState().reset();
     set({ token: null, username: null, error: null });
   },
 
@@ -47,4 +49,3 @@ export const useAuthStore = create((set) => ({
 }));
 
 export default useAuthStore;
-

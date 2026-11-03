@@ -1,26 +1,15 @@
 // backend/src/services/aiService.js
 const axios = require('axios');
 const itemRepository = require('../repositories/itemRepository');
-const { fetchExternalCatalogInfo } = require('./catalogService');
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODELS_TO_TRY = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'];
 
-const TOOLS_DECLARATION = [{
-  type: 'function',
-  function: {
-    name: 'searchCatalogInfo',
-    description: 'Шукає сюжет, тривалість та рейтинг у базах RAWG та TMDB.',
-    parameters: {
-      type: 'object',
-      properties: {
-        query: { type: 'string', description: 'Назва АНГЛІЙСЬКОЮ мовою (English title)' },
-        category: { type: 'string', enum: ['game', 'movie'] }
-      },
-      required: ['query', 'category']
-    }
-  }
-}];
+// Актуальні моделі Groq (осінь 2026)
+const MODELS_TO_TRY = [
+  'openai/gpt-oss-120b', // Рекомендована потужна заміна для Llama 70B
+  'qwen/qwen3.6-27b',    // Відмінна альтернатива для складних завдань
+  'openai/gpt-oss-20b'   // Супер-швидка заміна для Llama 8B
+];
 
 async function generateChatResponse(userId, { prompt = '', mode = 'games', lang = 'uk', history = [] }) {
   const cleanPrompt = String(prompt || '').slice(0, 500).trim();
@@ -87,17 +76,18 @@ async function generateChatResponse(userId, { prompt = '', mode = 'games', lang 
     : 'Відповідай ТІЛЬКИ українською мовою.';
 
   const systemInstructionText = isCinema
-    ? `Ти — харизматичний, розумний кінокритик на платформі Backlogger. ${langDirective} Спілкуйся живо, дружньо і по суті. Назви завжди виділяй жирним (**Назва**).
+    ? `Ти — харизматичний, ерудований кінокритик на платформі Backlogger. ${langDirective} Спілкуйся живо, дружньо і по суті. Назви завжди виділяй жирним (**Назва**).
 Ти консультуєш виключно про кіно, серіали та аніме.
-ВАЖЛИВО: Якщо питають про сюжет, акторів чи деталі конкретного фільму/серіалу, ОБОВ'ЯЗКОВО виклич інструмент searchCatalogInfo. АЛЕ ПЕРЕД ЦИМ переклади назву фільму англійською мовою (наприклад, "Початок" -> "Inception"). Якщо в отриманих даних немає потрібної інформації, так і скажи, нічого не вигадуй.
+Використовуй свої величезні внутрішні знання, щоб вільно розповідати про сюжети, акторів, режисерів та давати влучні рекомендації на основі смаків користувача.
 Дані про кіноколекцію користувача: ${items.length} тайтлів, ${totalHours} год. Улюблені жанри: ${topGenres.join(', ') || 'ще формуються'}.`
-    : `Ти — досвідчений геймер та ігровий оглядач на платформі Backlogger. ${langDirective} Спілкуйся живо, конкретно і як свій друг. Назви ігор завжди виділяй жирним (**Назва**).
+    : `Ти — досвідчений геймер та ігровий експерт на платформі Backlogger. ${langDirective} Спілкуйся живо, конкретно і як свій друг. Назви ігор завжди виділяй жирним (**Назва**).
 Ти консультуєш виключно про відеоігри.
-ВАЖЛИВО: Якщо питають про сюжет гри, геймплей або скільки годин займає проходження (наприклад, Відьмак 3, Far Cry 5), ОБОВ'ЯЗКОВО виклич інструмент searchCatalogInfo. АЛЕ ПЕРЕД ЦИМ переклади назву гри англійською мовою (наприклад, "Відьмак 3" -> "The Witcher 3"). Якщо в отриманих даних немає потрібної інформації, так і скажи, нічого не вигадуй.
+Використовуй свої глибокі знання ігрової індустрії, щоб цікаво розповідати про сюжети, геймплей, середній час проходження (HowLongToBeat) та рекомендувати у що пограти.
 Статистика гравця: ${items.length} ігор, ${totalHours} год. Улюблені жанри: ${topGenres.join(', ') || 'ще формуються'}.`;
 
   const messagesArray = [{ role: 'system', content: systemInstructionText }];
   const recentHistory = Array.isArray(history) ? history.slice(-8) : [];
+  
   for (const msg of recentHistory) {
     if (!msg || typeof msg.text !== 'string') continue;
     const cleanText = msg.text.slice(0, 1000).trim();
@@ -114,62 +104,33 @@ async function generateChatResponse(userId, { prompt = '', mode = 'games', lang 
 
   for (const modelName of MODELS_TO_TRY) {
     try {
-      const currentMessages = [...messagesArray];
       const response = await axios.post(
         GROQ_API_URL,
         {
           model: modelName,
-          messages: currentMessages,
-          tools: TOOLS_DECLARATION,
+          messages: messagesArray,
           temperature: 0.7,
           max_tokens: 1200
         },
-        { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, timeout: 30000 }
+        { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, timeout: 15000 }
       );
 
       const msg = response.data?.choices?.[0]?.message;
-      if (!msg) continue;
-
-      if (msg.tool_calls && msg.tool_calls.length > 0) {
-        const toolCall = msg.tool_calls[0];
-        const args = JSON.parse(toolCall.function?.arguments || '{}');
-        const catalogData = await fetchExternalCatalogInfo(
-          args.query || cleanPrompt,
-          args.category || (isCinema ? 'movie' : 'game')
-        );
-
-        currentMessages.push({ role: 'assistant', content: msg.content || '', tool_calls: msg.tool_calls });
-        currentMessages.push({
-          role: 'tool',
-          tool_call_id: toolCall.id,
-          name: toolCall.function.name,
-          content: catalogData || 'Інформацію не знайдено.'
-        });
-
-        const secondRes = await axios.post(
-          GROQ_API_URL,
-          {
-            model: modelName,
-            messages: currentMessages,
-            tools: TOOLS_DECLARATION,
-            temperature: 0.7,
-            max_tokens: 1200
-          },
-          { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, timeout: 30000 }
-        );
-
-        const reply = (secondRes.data?.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-        if (reply) return { reply };
-      } else {
-        const reply = (msg.content || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (msg && msg.content) {
+        const reply = msg.content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
         if (reply) return { reply };
       }
     } catch (apiErr) {
-      console.error(`Модель ${modelName} повернула помилку:`, apiErr.response?.data?.error?.message || apiErr.message);
+      const errorMessage = apiErr.response?.data?.error?.message || apiErr.message;
+      console.error(`Модель ${modelName} повернула помилку:`, errorMessage);
+      
+      const err = new Error(`Помилка від Groq API: ${errorMessage}`);
+      err.statusCode = 502;
+      throw err;
     }
   }
 
-  const err = new Error('ШІ-помічник зараз недоступний. Спробуйте пізніше.');
+  const err = new Error('ШІ-помічник зараз перевантажений. Спробуй ще раз за кілька секунд.');
   err.statusCode = 502;
   throw err;
 }

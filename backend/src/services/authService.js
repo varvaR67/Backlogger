@@ -1,5 +1,4 @@
 // backend/src/services/authService.js
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { userRepository } = require('../repositories');
 
@@ -60,7 +59,7 @@ async function login(username, password) {
     throw err;
   }
 
-  const isMatch = await bcrypt.compare(cleanPassword, user.password);
+  const isMatch = await user.comparePassword(cleanPassword);
   if (!isMatch) {
     const err = new Error('Неправильний нікнейм або пароль');
     err.statusCode = 401;

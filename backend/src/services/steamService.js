@@ -4,32 +4,28 @@ const { userRepository, itemRepository } = require('../repositories');
 
 const STEAM_API = 'https://api.steampowered.com';
 
-const normalizeTitle = (str) =>
-  typeof str === 'string' ? str.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '') : '';
+const normalizeTitle = (str) => {
+  if (typeof str !== 'string') return '';
+  const cleaned = str.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+  return cleaned.length > 0 ? cleaned : str.toLowerCase().trim();
+};
 
 /**
  * Extract a 64-bit Steam ID from various input formats.
- * Supports: raw 17-digit ID, full profile URL, /id/vanity URL.
  */
 async function resolveSteamId(steamInput) {
   const input = String(steamInput || '').trim();
 
-  // Already a 17-digit numeric ID
   if (/^\d{17}$/.test(input)) return input;
 
-  // Try to extract vanity name from URL
-  const vanityMatch = input.match(
-    /steamcommunity\.com\/id\/([^/]+)/i
-  );
-  const profileMatch = input.match(
-    /steamcommunity\.com\/profiles\/(\d{17})/i
-  );
+  const vanityMatch = input.match(/steamcommunity\.com\/id\/([^/]+)/i);
+  const profileMatch = input.match(/steamcommunity\.com\/profiles\/(\d{17})/i);
 
   if (profileMatch) return profileMatch[1];
 
   const vanityName = vanityMatch ? vanityMatch[1] : input;
-
   const key = process.env.STEAM_API_KEY;
+
   if (!key) {
     const err = new Error('Steam API key not configured');
     err.statusCode = 500;
@@ -46,7 +42,7 @@ async function resolveSteamId(steamInput) {
       return data.response.steamid;
     }
   } catch {
-    // fall through to error below
+    // fall through to error
   }
 
   const err = new Error('Не вдалося знайти Steam профіль');
@@ -55,13 +51,12 @@ async function resolveSteamId(steamInput) {
 }
 
 /**
- * Sync a user's Steam library into the backlog.
+ * Sync a user's Steam library into the backlog with Auto-Cleanup.
  */
 async function syncLibrary(userId, steamInput) {
   const steamId = await resolveSteamId(steamInput);
   const key = process.env.STEAM_API_KEY;
 
-  // Fetch owned games
   const { data: gamesData } = await axios.get(
     `${STEAM_API}/IPlayerService/GetOwnedGames/v1`,
     {
@@ -76,14 +71,11 @@ async function syncLibrary(userId, steamInput) {
 
   const games = gamesData?.response?.games;
   if (!games || games.length === 0) {
-    const err = new Error(
-      'Профіль приватний або бібліотека порожня. Відкрийте налаштування приватності Steam.'
-    );
+    const err = new Error('Профіль приватний або бібліотека порожня. Відкрийте налаштування приватності Steam.');
     err.statusCode = 400;
     throw err;
   }
 
-  // Fetch user profile summary for avatar/name
   let userProfile = null;
   try {
     const { data: profileData } = await axios.get(
@@ -91,12 +83,46 @@ async function syncLibrary(userId, steamInput) {
       { params: { key, steamids: steamId } }
     );
     userProfile = profileData?.response?.players?.[0] || null;
-  } catch {
-    // non-critical, continue without profile
+  } catch {}
+
+  const existingItems = await itemRepository.findByUser(userId);
+
+  // --- СМАРТ-ОЧИСТКА ДУБЛІКАТІВ ---
+  const uniqueItemsMap = new Map();
+  const duplicatesToRemove = [];
+
+  for (const item of existingItems) {
+    const normTitle = normalizeTitle(item.title);
+    if (!normTitle) continue;
+
+    if (uniqueItemsMap.has(normTitle)) {
+      const existingBest = uniqueItemsMap.get(normTitle);
+      
+      // Оцінюємо, яка картка "цінніша" (має Steam ID або більше годин)
+      const currentScore = (item.steamAppId ? 1000 : 0) + (item.playtime || 0);
+      const bestScore = (existingBest.steamAppId ? 1000 : 0) + (existingBest.playtime || 0);
+
+      if (currentScore > bestScore) {
+        duplicatesToRemove.push(existingBest._id);
+        uniqueItemsMap.set(normTitle, item);
+      } else {
+        duplicatesToRemove.push(item._id);
+      }
+    } else {
+      uniqueItemsMap.set(normTitle, item);
+    }
   }
 
-  // Existing items for this user
-  const existingItems = await itemRepository.findByUser(userId);
+  // Видаляємо знайдені дублікати з бази
+  if (duplicatesToRemove.length > 0) {
+    await itemRepository.bulkWrite(
+      duplicatesToRemove.map(id => ({ deleteOne: { filter: { _id: id } } }))
+    );
+  }
+
+  // Використовуємо вже очищений список ігор для подальшої синхронізації
+  const cleanExistingItems = Array.from(uniqueItemsMap.values());
+  // ----------------------------------------
 
   const bulkOps = [];
   let syncedCount = 0;
@@ -107,11 +133,13 @@ async function syncLibrary(userId, steamInput) {
     const steamPlaytime = Math.round((game.playtime_forever || 0) / 60 * 10) / 10;
     const normalizedSteamTitle = normalizeTitle(game.name);
 
-    // Try to match by steamAppId first, then by normalized title
-    const existing = existingItems.find(
+    // Послабили перевірку: тепер не вимагаємо строго mediaType === 'game'
+    const existing = cleanExistingItems.find(
       (item) =>
         item.steamAppId === appId ||
-        (item.mediaType === 'game' && normalizeTitle(item.title) === normalizedSteamTitle)
+        (Boolean(normalizedSteamTitle) &&
+         Boolean(normalizeTitle(item.title)) &&
+         normalizeTitle(item.title) === normalizedSteamTitle)
     );
 
     if (existing) {
@@ -119,6 +147,8 @@ async function syncLibrary(userId, steamInput) {
       if (!existing.steamAppId) updates.steamAppId = appId;
       if (steamPlaytime > (existing.playtime || 0)) updates.playtime = steamPlaytime;
       if (steamPlaytime > 0 && existing.status === 'backlog') updates.status = 'playing';
+      // Примусово ставимо тип 'game', якщо він був відсутній
+      if (existing.mediaType !== 'game') updates.mediaType = 'game';
 
       if (Object.keys(updates).length > 0) {
         bulkOps.push({
@@ -130,10 +160,7 @@ async function syncLibrary(userId, steamInput) {
       }
       syncedCount++;
     } else {
-      const imgHash = game.img_icon_url || '';
-      const imageUrl = imgHash
-        ? `https://media.steampowered.com/steamcommunity/public/images/apps/${appId}/${imgHash}.jpg`
-        : '';
+      const imageUrl = `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`;
 
       bulkOps.push({
         insertOne: {
@@ -167,13 +194,11 @@ async function syncLibrary(userId, steamInput) {
  * Unlink Steam from a user account.
  */
 async function unlinkSteam(userId) {
-  const updated = await userRepository.updateSteamSync(userId, false, '');
-  return updated;
+  return await userRepository.updateSteamSync(userId, false, '');
 }
 
 /**
  * Read-only live status: check if the user is currently in a Steam game.
- * Never writes to the database.
  */
 async function getLiveStatus(userId) {
   const fallback = { synced: false, inGame: false };
@@ -185,7 +210,6 @@ async function getLiveStatus(userId) {
     }
 
     const key = process.env.STEAM_API_KEY;
-
     const { data } = await axios.get(
       `${STEAM_API}/ISteamUser/GetPlayerSummaries/v2`,
       { params: { key, steamids: user.steamId } }
@@ -195,19 +219,21 @@ async function getLiveStatus(userId) {
     const inGame = !!(player && player.gameextrainfo);
     const gameTitle = player?.gameextrainfo || null;
 
-    // Read items (no writes!)
     const items = await itemRepository.findByUser(userId);
-
     let matchedItemId = null;
+    
     if (inGame && gameTitle) {
       const normalizedGame = normalizeTitle(gameTitle);
       const match = items.find(
-        (item) => normalizeTitle(item.title) === normalizedGame
+        (item) =>
+          Boolean(normalizedGame) &&
+          Boolean(normalizeTitle(item.title)) &&
+          normalizeTitle(item.title) === normalizedGame
       );
       if (match) matchedItemId = match._id;
     }
 
-    return { synced: true, inGame, gameTitle, matchedItemId, items };
+    return { synced: true, inGame, gameTitle, matchedItemId };
   } catch {
     return fallback;
   }

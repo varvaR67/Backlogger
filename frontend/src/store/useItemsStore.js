@@ -16,6 +16,8 @@ export const useItemsStore = create((set, get) => ({
   error: null,
   activeTimerSession: null, // { itemId, startedAt: number }
 
+  reset: () => set({ items: [], activeTimerSession: null, error: null }),
+
   startTimerSession: (itemId) => {
     set({
       activeTimerSession: {
@@ -110,4 +112,3 @@ export const useItemsStore = create((set, get) => ({
 }));
 
 export default useItemsStore;
-

@@ -385,7 +385,7 @@ export default function LiveSearch({ onAddGame, mode = 'games' }) {
       )}
 
       {isOpen && !isFilterOpen && (
-        <div className="absolute left-0 right-0 mt-2 bg-[#0e0e14]/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl overflow-hidden divide-y divide-white/[0.06] max-h-96 overflow-y-auto z-30">
+        <div className="absolute left-0 right-0 mt-2 bg-[#0e0e14] border border-white/15 rounded-2xl shadow-2xl overflow-hidden divide-y divide-white/[0.06] max-h-96 overflow-y-auto z-50">
           {results.length > 0 ? (
             results.map((item) => (
               <div
