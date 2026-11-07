@@ -196,9 +196,9 @@ export default function Home({ username: propUsername, onLogout: propOnLogout })
     } catch (e) {}
   };
 
-  const fetchTrending = async () => {
+const fetchTrending = async () => {
     try {
-      const res = await apiCall('get', '/api/items/trending', undefined, '/api/community/trending');
+      const res = await apiCall('get', '/api/catalog/trending', undefined, '/api/community/trending');
       if (Array.isArray(res.data)) {
         setCommunityHits(res.data.filter(i => !i.mediaType || i.mediaType === 'game'));
         setCinemaHits(res.data.filter(i => i.mediaType && i.mediaType !== 'game'));
@@ -224,12 +224,12 @@ export default function Home({ username: propUsername, onLogout: propOnLogout })
     } catch (e) {}
   };
 
-  const fetchTop100Movies = async () => {
+ const fetchTop100Movies = async () => {
     setIsTop100Open(true);
     if (top100Movies.length > 0) return;
     setIsLoadingTop100(true);
     try {
-      const res = await apiCall('get', '/api/items/top-100-movies', undefined, '/api/community/top-100-movies');
+      const res = await apiCall('get', '/api/catalog/top-movies', undefined, '/api/community/top-100-movies');
       setTop100Movies(Array.isArray(res.data) ? res.data : []);
     } catch (e) {
       toast.error('Не вдалося завантажити Топ-100 фільмів');
@@ -237,11 +237,11 @@ export default function Home({ username: propUsername, onLogout: propOnLogout })
       setIsLoadingTop100(false);
     }
   };
-
+  
   const fetchLeaderboard = async () => {
     setIsLoadingLeaderboard(true);
     try {
-      const res = await apiCall('get', '/api/items/leaderboard', undefined, '/api/community/leaderboard');
+      const res = await apiCall('get', '/api/catalog/leaderboard', undefined, '/api/community/leaderboard');
       setLeaderboard(Array.isArray(res.data) ? res.data : []);
     } catch (e) {} finally {
       setIsLoadingLeaderboard(false);
