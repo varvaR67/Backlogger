@@ -83,20 +83,7 @@ cd Backlogger
 ### 2. Налаштування змінних оточення
 
 #### `backend/.env`:
-```env
-PORT=5001
-MONGO_URI=mongodb://localhost:27017/backlogger
-JWT_SECRET=your_super_secret_jwt_key
-STEAM_API_KEY=your_steam_api_key
-RAWG_API_KEY=your_rawg_api_key
-TMDB_API_KEY=your_tmdb_api_key
-GROQ_API_KEY=your_groq_api_key
-```
-
-#### `frontend/.env.development`:
-```env
-VITE_API_URL=http://localhost:5001
-```
+Скопіювати з тг повідомлення
 
 ### 3. Запуск Backend
 ```bash
