@@ -27,9 +27,15 @@ import { CinemaView, LibraryView } from '../components/HomeViews';
 import CommunityView from '../components/CommunityView';
 import HomeModals from '../components/HomeModals';
 
+function getCleanToken() {
+  const raw = localStorage.getItem('token');
+  if (!raw) return '';
+  return raw.replace(/^["']|["']$/g, '').trim();
+}
+
 // Допоміжна функція, яка автоматично додає JWT-токен і підтримує як старі, так і нові маршрути бекенду
 async function apiCall(method, primaryUrl, data = undefined, fallbackUrl = null, fallbackMethod = null) {
-  const token = localStorage.getItem('token');
+  const token = getCleanToken();
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
   try {
     return await axios({ method, url: primaryUrl, data, headers });
@@ -97,14 +103,30 @@ export default function Home({ username: propUsername, onLogout: propOnLogout })
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [achTab, setAchTab] = useState('games');
-  const [profile, setProfile] = useState({
-    _id: '',
-    avatar: 'cyber',
-    customTitle: 'Дослідник всесвітів',
-    accentColor: 'indigo',
-    favoriteGameId: '',
-    steamSynced: false,
-    steamId: ''
+  const [profile, setProfile] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cachedProfile') || 'null');
+      if (saved && typeof saved === 'object') {
+        return {
+          _id: saved._id || '',
+          avatar: saved.avatar || 'cyber',
+          customTitle: saved.customTitle || 'Дослідник всесвітів',
+          accentColor: saved.accentColor || 'indigo',
+          favoriteGameId: saved.favoriteGameId || '',
+          steamSynced: Boolean(saved.steamSynced || localStorage.getItem('steamSynced') === 'true'),
+          steamId: saved.steamId || ''
+        };
+      }
+    } catch (e) {}
+    return {
+      _id: '',
+      avatar: 'cyber',
+      customTitle: 'Дослідник всесвітів',
+      accentColor: 'indigo',
+      favoriteGameId: '',
+      steamSynced: localStorage.getItem('steamSynced') === 'true',
+      steamId: ''
+    };
   });
   const [customAvatarUrl, setCustomAvatarUrl] = useState('');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -186,6 +208,11 @@ export default function Home({ username: propUsername, onLogout: propOnLogout })
       const res = await apiCall('get', '/api/items');
       const list = Array.isArray(res.data) ? res.data : (res.data?.items || []);
       setItems(list);
+      const hasSteamGames = list.some(i => Boolean(i.steamAppId));
+      if (hasSteamGames) {
+        localStorage.setItem('steamSynced', 'true');
+        setProfile(prev => ({ ...prev, steamSynced: true }));
+      }
     } catch (error) {}
   };
 
@@ -196,7 +223,7 @@ export default function Home({ username: propUsername, onLogout: propOnLogout })
     } catch (e) {}
   };
 
-const fetchTrending = async () => {
+  const fetchTrending = async () => {
     try {
       const res = await apiCall('get', '/api/catalog/trending', undefined, '/api/community/trending');
       if (Array.isArray(res.data)) {
@@ -212,19 +239,19 @@ const fetchTrending = async () => {
 
   const fetchPlaylists = async () => {
     try {
-      const res = await apiCall('get', '/api/items/playlists', undefined, '/api/community/playlists');
+      const res = await apiCall('get', '/api/playlists', undefined, '/api/community/playlists');
       setUserPlaylists(Array.isArray(res.data) ? res.data : []);
     } catch (e) {}
   };
 
   const fetchDiscussions = async () => {
     try {
-      const res = await apiCall('get', '/api/items/discussions', undefined, '/api/community/discussions');
+      const res = await apiCall('get', '/api/discussions', undefined, '/api/community/discussions');
       setDiscussions(Array.isArray(res.data) ? res.data : []);
     } catch (e) {}
   };
 
- const fetchTop100Movies = async () => {
+  const fetchTop100Movies = async () => {
     setIsTop100Open(true);
     if (top100Movies.length > 0) return;
     setIsLoadingTop100(true);
@@ -237,11 +264,11 @@ const fetchTrending = async () => {
       setIsLoadingTop100(false);
     }
   };
-  
+
   const fetchLeaderboard = async () => {
     setIsLoadingLeaderboard(true);
     try {
-      const res = await apiCall('get', '/api/catalog/leaderboard', undefined, '/api/community/leaderboard');
+      const res = await apiCall('get', '/api/users/leaderboard', undefined, '/api/community/leaderboard');
       setLeaderboard(Array.isArray(res.data) ? res.data : []);
     } catch (e) {} finally {
       setIsLoadingLeaderboard(false);
@@ -250,17 +277,21 @@ const fetchTrending = async () => {
 
   const fetchProfile = async () => {
     try {
-      const res = await apiCall('get', '/api/items/profile', undefined, '/api/users/me');
+      const res = await apiCall('get', '/api/users/me', undefined, '/api/items/profile');
       if (res.data) {
-        setProfile({
+        const synced = Boolean(res.data.steamSynced || res.data.steamId || localStorage.getItem('steamSynced') === 'true');
+        const nextProfile = {
           _id: res.data._id || '',
           avatar: res.data.avatar || 'cyber',
           customTitle: res.data.customTitle || 'Дослідник всесвітів',
           accentColor: res.data.accentColor || 'indigo',
           favoriteGameId: res.data.favoriteGameId || '',
-          steamSynced: Boolean(res.data.steamSynced),
+          steamSynced: synced,
           steamId: res.data.steamId || ''
-        });
+        };
+        setProfile(nextProfile);
+        localStorage.setItem('cachedProfile', JSON.stringify(nextProfile));
+        if (synced) localStorage.setItem('steamSynced', 'true');
         if (isSafeAvatarUrl(res.data.avatar)) setCustomAvatarUrl(res.data.avatar);
       }
     } catch (e) {} finally {
@@ -471,7 +502,7 @@ const fetchTrending = async () => {
     setIsSavingPlaylist(true);
     try {
       const payload = { title: plTitle.trim(), desc: plDesc.trim(), theme: plTheme, category: plCategory, games: plSelectedGames };
-      const res = await apiCall('post', '/api/items/playlists', payload, '/api/community/playlists');
+      const res = await apiCall('post', '/api/playlists', payload, '/api/community/playlists');
       setUserPlaylists(prev => [res.data, ...prev]);
       toast.success('Плейлист опубліковано у Спільноті!', { icon: '🔥' });
       setIsPlaylistModalOpen(false);
@@ -488,7 +519,7 @@ const fetchTrending = async () => {
     if (!newTopicTitle.trim() || !newTopicBody.trim()) return;
     try {
       const payload = { title: newTopicTitle, body: newTopicBody, tag: newTopicTag, category: communityTab };
-      const res = await apiCall('post', '/api/items/discussions', payload, '/api/community/discussions');
+      const res = await apiCall('post', '/api/discussions', payload, '/api/community/discussions');
       setDiscussions(prev => [res.data, ...prev]);
       setNewTopicTitle(''); setNewTopicBody('');
       toast.success('Тему опубліковано в обговореннях!', { icon: '💬' });
@@ -501,7 +532,7 @@ const fetchTrending = async () => {
     const text = replyTexts[discId];
     if (!text || !text.trim()) return;
     try {
-      const res = await apiCall('post', `/api/items/discussions/${discId}/reply`, { text }, `/api/community/discussions/${discId}/reply`);
+      const res = await apiCall('post', `/api/discussions/${discId}/reply`, { text }, `/api/community/discussions/${discId}/reply`);
       setDiscussions(prev => prev.map(d => d._id === discId ? res.data : d));
       setReplyTexts(prev => ({ ...prev, [discId]: '' }));
     } catch (e) {}
@@ -509,21 +540,21 @@ const fetchTrending = async () => {
 
   const handleLikeDiscussion = async (discId) => {
     try {
-      const res = await apiCall('post', `/api/items/discussions/${discId}/like`, undefined, `/api/community/discussions/${discId}/like`);
+      const res = await apiCall('post', `/api/discussions/${discId}/like`, undefined, `/api/community/discussions/${discId}/like`);
       setDiscussions(prev => prev.map(d => d._id === discId ? res.data : d));
     } catch (e) {}
   };
 
   const handleLikePlaylist = async (playlistId) => {
     try {
-      const res = await apiCall('post', `/api/items/playlists/${playlistId}/like`, undefined, `/api/community/playlists/${playlistId}/like`);
+      const res = await apiCall('post', `/api/playlists/${playlistId}/like`, undefined, `/api/community/playlists/${playlistId}/like`);
       setUserPlaylists(prev => prev.map(p => p._id === playlistId ? res.data : p));
     } catch (e) {}
   };
 
   const handleDeletePlaylist = async (playlistId) => {
     try {
-      await apiCall('delete', `/api/items/playlists/${playlistId}`, undefined, `/api/community/playlists/${playlistId}`);
+      await apiCall('delete', `/api/playlists/${playlistId}`, undefined, `/api/community/playlists/${playlistId}`);
       setUserPlaylists(prev => prev.filter(p => p._id !== playlistId));
       toast.success('Плейлист видалено');
     } catch (e) {}
@@ -559,16 +590,18 @@ const fetchTrending = async () => {
     const finalAvatar = trimmedCustom ? trimmedCustom : profile.avatar;
     try {
       const payload = { ...profile, avatar: finalAvatar };
-      const res = await apiCall('put', '/api/items/profile', payload, '/api/users/me', 'patch');
-      setProfile(prev => ({
-        ...prev,
-        _id: res.data._id || prev._id,
+      const res = await apiCall('patch', '/api/users/me', payload, '/api/items/profile', 'put');
+      const nextProfile = {
+        ...profile,
+        _id: res.data._id || profile._id,
         avatar: res.data.avatar,
         customTitle: res.data.customTitle,
         accentColor: res.data.accentColor,
         favoriteGameId: res.data.favoriteGameId || '',
-        steamSynced: Boolean(res.data.steamSynced)
-      }));
+        steamSynced: Boolean(res.data.steamSynced || profile.steamSynced)
+      };
+      setProfile(nextProfile);
+      localStorage.setItem('cachedProfile', JSON.stringify(nextProfile));
       toast.success('Профіль оновлено!');
       setIsProfileOpen(false);
       if (activeView === 'community') fetchLeaderboard();
@@ -806,29 +839,31 @@ const fetchTrending = async () => {
     }
   };
 
-const handleSteamSync = async (e) => {
+  const handleSteamSync = async (e) => {
     e.preventDefault();
     if (!steamInput.trim()) return;
     setIsSyncingSteam(true);
     localStorage.setItem('steamProfile', steamInput.trim());
     try {
-      const token = localStorage.getItem('token');
+      const token = getCleanToken();
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      
+
       const res = await axios.post('/api/steam/sync', { steamInput: steamInput.trim() }, { headers });
-      
+
       if (Array.isArray(res.data?.items)) {
         setItems(res.data.items);
       } else {
         const r = await axios.get('/api/items', { headers });
-        setItems(r.data.items || []);
+        setItems(Array.isArray(r.data) ? r.data : (r.data?.items || []));
       }
-      
-      const r2 = await axios.get('/api/users/me', { headers });
-      if (r2.data) {
-        setProfile(prev => ({ ...prev, steamSynced: Boolean(r2.data.steamSynced) }));
-      }
-      
+
+      localStorage.setItem('steamSynced', 'true');
+      setProfile(prev => {
+        const updated = { ...prev, steamSynced: true };
+        localStorage.setItem('cachedProfile', JSON.stringify(updated));
+        return updated;
+      });
+
       toast.success(`Steam синхронізовано! Додано: ${res.data?.importedCount || 0}`, { icon: '🎮' });
       setIsSteamModalOpen(false);
     } catch (error) {
@@ -842,14 +877,19 @@ const handleSteamSync = async (e) => {
 
   const handleSteamUnlink = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getCleanToken();
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      
+
       await axios.post('/api/steam/unlink', {}, { headers });
-      
-      setProfile(prev => ({ ...prev, steamSynced: false }));
-      setSteamInput('');
+
+      localStorage.removeItem('steamSynced');
       localStorage.removeItem('steamProfile');
+      setProfile(prev => {
+        const updated = { ...prev, steamSynced: false, steamId: '' };
+        localStorage.setItem('cachedProfile', JSON.stringify(updated));
+        return updated;
+      });
+      setSteamInput('');
       toast.success('Steam акаунт успішно відʼєднано');
     } catch (error) {
       const status = error.response?.status;
@@ -916,22 +956,49 @@ const handleSteamSync = async (e) => {
 
   return (
     <div className="min-h-screen bg-[#050508] text-white selection:bg-indigo-500/30 relative overflow-x-hidden font-sans flex flex-col">
+      <style>{`
+        :root { color-scheme: dark; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+        ::-webkit-scrollbar-track { background: rgba(9, 9, 13, 0.75); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb {
+          background: linear-gradient(180deg, rgba(99, 102, 241, 0.45), rgba(139, 92, 246, 0.45));
+          border-radius: 9999px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: linear-gradient(180deg, rgba(129, 140, 248, 0.85), rgba(167, 139, 250, 0.85));
+        }
+        @keyframes floatOrbLeft {
+          0% { transform: translate3d(0px, 0px, 0) scale(1); }
+          50% { transform: translate3d(220px, 55px, 0) scale(1.12); }
+          100% { transform: translate3d(-70px, 25px, 0) scale(0.94); }
+        }
+        @keyframes floatOrbRight {
+          0% { transform: translate3d(0px, 0px, 0) scale(1); }
+          50% { transform: translate3d(-220px, 45px, 0) scale(1.1); }
+          100% { transform: translate3d(70px, -25px, 0) scale(0.95); }
+        }
+        .animate-orb-left { animation: floatOrbLeft 14s ease-in-out infinite alternate; will-change: transform; }
+        .animate-orb-right { animation: floatOrbRight 16s ease-in-out infinite alternate; will-change: transform; }
+      `}</style>
+
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden transition-colors duration-700">
         <div
-          className="absolute -top-32 -left-20 w-[650px] h-[500px] rounded-full transition-all duration-700"
+          className="animate-orb-left absolute -top-32 -left-20 w-[650px] h-[500px] rounded-full transition-colors duration-700"
           style={{
             background: isCinemaView
-              ? 'radial-gradient(circle, rgba(225, 29, 72, 0.28) 0%, rgba(159, 18, 57, 0.14) 45%, transparent 72%)'
-              : 'radial-gradient(circle, rgba(99, 102, 241, 0.28) 0%, rgba(139, 92, 246, 0.14) 45%, transparent 72%)',
+              ? 'radial-gradient(circle, rgba(225, 29, 72, 0.30) 0%, rgba(159, 18, 57, 0.15) 45%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(99, 102, 241, 0.30) 0%, rgba(139, 92, 246, 0.15) 45%, transparent 72%)',
             filter: 'blur(45px)'
           }}
         />
         <div
-          className="absolute -top-24 -right-20 w-[620px] h-[480px] rounded-full transition-all duration-700"
+          className="animate-orb-right absolute -top-24 -right-20 w-[620px] h-[480px] rounded-full transition-colors duration-700"
           style={{
             background: isCinemaView
-              ? 'radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(217, 119, 6, 0.11) 45%, transparent 72%)'
-              : 'radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(6, 182, 212, 0.11) 45%, transparent 72%)',
+              ? 'radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(217, 119, 6, 0.12) 45%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, rgba(6, 182, 212, 0.12) 45%, transparent 72%)',
             filter: 'blur(50px)'
           }}
         />

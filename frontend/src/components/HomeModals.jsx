@@ -59,10 +59,9 @@ export function AiModal({ onClose, mode = "games" }) {
     setIsAiThinking(true);
 
     try {
-      const token = localStorage.getItem("token");
+      const token = (localStorage.getItem("token") || "").replace(/^["']|["']$/g, "").trim();
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-      // Змінюємо URL на /api/ai/chat
       const res = await axios.post(
         "/api/ai/chat",
         {
@@ -76,7 +75,6 @@ export function AiModal({ onClose, mode = "games" }) {
 
       setAiMessages((prev) => [...prev, { role: "ai", text: res.data.reply }]);
     } catch (error) {
-      // Більш інформативне повідомлення про помилку
       const status = error.response?.status;
       const msg =
         error.response?.data?.message ||
@@ -140,20 +138,62 @@ export function AiModal({ onClose, mode = "games" }) {
   }, [isCinema, lang]);
 
   const renderFormattedText = (text = "") => {
-    return text.split("\n").map((line, lineIdx) => {
-      const parts = line.split(/(\*\*.*?\*\*)/g);
+    const safeText = String(text || "");
+    const lines = safeText
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((line) => {
+        if (!line) return false;
+        // Відсікаємо технічні лінії ---, ***, ===, порожні слеші // та розділювачі таблиць
+        if (/^([-*_]{2,}|\/{2,}|\|[-:\s|]+\|)$/.test(line)) return false;
+        return true;
+      });
+
+    const formatInline = (str) => {
+      // Прибираємо ##, ### або // на початку рядка
+      const cleaned = str
+        .replace(/^#{1,6}\s*/, "")
+        .replace(/^\/\/\s*/, "");
+
+      const parts = cleaned.split(/(\*\*.*?\*\*)/g);
+      return parts.map((part, partIdx) => {
+        if (part.startsWith("**") && part.endsWith("**")) {
+          return (
+            <strong key={partIdx} className="font-extrabold text-white">
+              {part.slice(2, -2)}
+            </strong>
+          );
+        }
+        return <span key={partIdx}>{part}</span>;
+      });
+    };
+
+    return lines.map((line, lineIdx) => {
+      const isHeading = /^#{1,6}\s+/.test(line);
+      const isBullet = /^[-*•]\s+/.test(line);
+      const normalizedLine = isBullet ? line.replace(/^[-*•]\s+/, "• ") : line;
+
+      if (isHeading) {
+        return (
+          <div
+            key={lineIdx}
+            className={`font-extrabold text-white text-sm sm:text-[15px] ${
+              lineIdx > 0 ? "mt-3.5 mb-1" : "mb-1"
+            }`}
+          >
+            {formatInline(normalizedLine)}
+          </div>
+        );
+      }
+
       return (
-        <p key={lineIdx} className={lineIdx > 0 ? "mt-2" : ""}>
-          {parts.map((part, partIdx) => {
-            if (part.startsWith("**") && part.endsWith("**")) {
-              return (
-                <strong key={partIdx} className="font-extrabold text-white">
-                  {part.slice(2, -2)}
-                </strong>
-              );
-            }
-            return <span key={partIdx}>{part}</span>;
-          })}
+        <p
+          key={lineIdx}
+          className={`${lineIdx > 0 ? "mt-2" : ""} ${
+            isBullet ? "pl-2 text-gray-200" : ""
+          }`}
+        >
+          {formatInline(normalizedLine)}
         </p>
       );
     });
@@ -216,7 +256,13 @@ export function AiModal({ onClose, mode = "games" }) {
               className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[86%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${m.role === "user" ? (isCinema ? "bg-rose-600 text-white" : "bg-indigo-600 text-white") : "bg-white/[0.05] border border-white/10 text-gray-200"}`}
+                className={`max-w-[86%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${
+                  m.role === "user"
+                    ? isCinema
+                      ? "bg-rose-600 text-white"
+                      : "bg-indigo-600 text-white"
+                    : "bg-white/[0.05] border border-white/10 text-gray-200"
+                }`}
               >
                 {renderFormattedText(m.text)}
               </div>
