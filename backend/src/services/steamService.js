@@ -4,6 +4,8 @@ const { userRepository, itemRepository } = require('../repositories');
 
 const STEAM_API = 'https://api.steampowered.com';
 
+const isGameItem = (item) => !item.mediaType || item.mediaType === 'game';
+
 const normalizeTitle = (str) => {
   if (typeof str !== 'string') return '';
   const cleaned = str.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
@@ -41,8 +43,8 @@ async function resolveSteamId(steamInput) {
     if (data?.response?.success === 1 && data.response.steamid) {
       return data.response.steamid;
     }
-  } catch {
-    // fall through to error
+  } catch (err) {
+    console.warn('Не вдалося отримати SteamID через ResolveVanityURL:', err.message);
   }
 
   const err = new Error('Не вдалося знайти Steam профіль');
@@ -51,7 +53,7 @@ async function resolveSteamId(steamInput) {
 }
 
 /**
- * Sync a user's Steam library into the backlog with Auto-Cleanup.
+ * Sync a user's Steam library into the backlog with Auto-Cleanup (games only).
  */
 async function syncLibrary(userId, steamInput) {
   const steamId = await resolveSteamId(steamInput);
@@ -83,46 +85,48 @@ async function syncLibrary(userId, steamInput) {
       { params: { key, steamids: steamId } }
     );
     userProfile = profileData?.response?.players?.[0] || null;
-  } catch {}
+  } catch (err) {
+    console.warn('Не вдалося завантажити профіль Steam:', err.message);
+  }
 
   const existingItems = await itemRepository.findByUser(userId);
+  // Працюємо виключно з іграми, щоб ніколи не зачепити фільми, серіали чи аніме
+  const existingGames = existingItems.filter(isGameItem);
 
-  // --- СМАРТ-ОЧИСТКА ДУБЛІКАТІВ ---
-  const uniqueItemsMap = new Map();
+  // --- СМАРТ-ОЧИСТКА ДУБЛІКАТІВ (ТІЛЬКИ ІГРИ) ---
+  const uniqueGamesMap = new Map();
   const duplicatesToRemove = [];
 
-  for (const item of existingItems) {
+  for (const item of existingGames) {
     const normTitle = normalizeTitle(item.title);
     if (!normTitle) continue;
 
-    if (uniqueItemsMap.has(normTitle)) {
-      const existingBest = uniqueItemsMap.get(normTitle);
-      
+    if (uniqueGamesMap.has(normTitle)) {
+      const existingBest = uniqueGamesMap.get(normTitle);
+
       // Оцінюємо, яка картка "цінніша" (має Steam ID або більше годин)
       const currentScore = (item.steamAppId ? 1000 : 0) + (item.playtime || 0);
       const bestScore = (existingBest.steamAppId ? 1000 : 0) + (existingBest.playtime || 0);
 
       if (currentScore > bestScore) {
         duplicatesToRemove.push(existingBest._id);
-        uniqueItemsMap.set(normTitle, item);
+        uniqueGamesMap.set(normTitle, item);
       } else {
         duplicatesToRemove.push(item._id);
       }
     } else {
-      uniqueItemsMap.set(normTitle, item);
+      uniqueGamesMap.set(normTitle, item);
     }
   }
 
-  // Видаляємо знайдені дублікати з бази
   if (duplicatesToRemove.length > 0) {
     await itemRepository.bulkWrite(
-      duplicatesToRemove.map(id => ({ deleteOne: { filter: { _id: id } } }))
+      duplicatesToRemove.map((id) => ({ deleteOne: { filter: { _id: id } } }))
     );
   }
 
-  // Використовуємо вже очищений список ігор для подальшої синхронізації
-  const cleanExistingItems = Array.from(uniqueItemsMap.values());
-  // ----------------------------------------
+  const cleanExistingGames = Array.from(uniqueGamesMap.values());
+  // ----------------------------------------------
 
   const bulkOps = [];
   let syncedCount = 0;
@@ -130,16 +134,15 @@ async function syncLibrary(userId, steamInput) {
 
   for (const game of games) {
     const appId = String(game.appid);
-    const steamPlaytime = Math.round((game.playtime_forever || 0) / 60 * 10) / 10;
+    const steamPlaytime = Math.round(((game.playtime_forever || 0) / 60) * 10) / 10;
     const normalizedSteamTitle = normalizeTitle(game.name);
 
-    // Послабили перевірку: тепер не вимагаємо строго mediaType === 'game'
-    const existing = cleanExistingItems.find(
+    const existing = cleanExistingGames.find(
       (item) =>
         item.steamAppId === appId ||
         (Boolean(normalizedSteamTitle) &&
-         Boolean(normalizeTitle(item.title)) &&
-         normalizeTitle(item.title) === normalizedSteamTitle)
+          Boolean(normalizeTitle(item.title)) &&
+          normalizeTitle(item.title) === normalizedSteamTitle)
     );
 
     if (existing) {
@@ -147,8 +150,7 @@ async function syncLibrary(userId, steamInput) {
       if (!existing.steamAppId) updates.steamAppId = appId;
       if (steamPlaytime > (existing.playtime || 0)) updates.playtime = steamPlaytime;
       if (steamPlaytime > 0 && existing.status === 'backlog') updates.status = 'playing';
-      // Примусово ставимо тип 'game', якщо він був відсутній
-      if (existing.mediaType !== 'game') updates.mediaType = 'game';
+      if (!existing.mediaType) updates.mediaType = 'game';
 
       if (Object.keys(updates).length > 0) {
         bulkOps.push({
@@ -221,11 +223,12 @@ async function getLiveStatus(userId) {
 
     const items = await itemRepository.findByUser(userId);
     let matchedItemId = null;
-    
+
     if (inGame && gameTitle) {
       const normalizedGame = normalizeTitle(gameTitle);
       const match = items.find(
         (item) =>
+          isGameItem(item) &&
           Boolean(normalizedGame) &&
           Boolean(normalizeTitle(item.title)) &&
           normalizeTitle(item.title) === normalizedGame
@@ -234,7 +237,8 @@ async function getLiveStatus(userId) {
     }
 
     return { synced: true, inGame, gameTitle, matchedItemId };
-  } catch {
+  } catch (err) {
+    console.warn('Помилка перевірки live-статусу Steam:', err.message);
     return fallback;
   }
 }

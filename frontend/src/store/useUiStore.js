@@ -1,14 +1,14 @@
+// frontend/src/store/useUiStore.js
 import { create } from 'zustand';
 
 export const useUiStore = create((set, get) => ({
-  activeTab: 'library',
-  activeSubTab: 'all',
-  theme: localStorage.getItem('theme') || 'dark',
-  activeModal: null, // string | null (e.g. 'rate', 'add', 'deleteConfirm')
+  communityTab: 'games',
+  showSteamPromo: false,
+  activeModal: null, // 'filter' | 'top100' | 'ai' | 'playlist' | 'itemDetails' | 'steam' | 'roulette' | 'deleteConfirm'
   modalPayload: null,
 
-  setActiveTab: (activeTab) => set({ activeTab }),
-  setActiveSubTab: (activeSubTab) => set({ activeSubTab }),
+  setCommunityTab: (communityTab) => set({ communityTab }),
+  setShowSteamPromo: (showSteamPromo) => set({ showSteamPromo }),
 
   openModal: (modalName, payload = null) =>
     set({ activeModal: modalName, modalPayload: payload }),
@@ -16,17 +16,7 @@ export const useUiStore = create((set, get) => ({
   closeModal: () =>
     set({ activeModal: null, modalPayload: null }),
 
-  setTheme: (theme) => {
-    localStorage.setItem('theme', theme);
-    set({ theme });
-  },
-
-  toggleTheme: () => {
-    const nextTheme = get().theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('theme', nextTheme);
-    set({ theme: nextTheme });
-  },
+  isModalOpen: (modalName) => get().activeModal === modalName,
 }));
 
 export default useUiStore;
-

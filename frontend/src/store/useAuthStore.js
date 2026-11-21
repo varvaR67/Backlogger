@@ -1,36 +1,41 @@
 // frontend/src/store/useAuthStore.js
 import { create } from 'zustand';
-import axios from 'axios';
 import { authApi } from '../api/authApi.js';
+import { usersApi } from '../api/usersApi.js';
 import useItemsStore from './useItemsStore.js';
 
-const initialToken = (localStorage.getItem('token') || '').replace(/^["']|["']$/g, '').trim() || null;
-const initialUsername = localStorage.getItem('username') || null;
+const DEFAULT_PROFILE = {
+  avatar: 'gamepad',
+  customTitle: 'Геймер Backlogger',
+  favoriteGameId: '',
+  accentColor: 'indigo',
+  steamSynced: false,
+  steamId: '',
+};
 
-if (initialToken) {
-  axios.defaults.headers.common['Authorization'] = `Bearer ${initialToken}`;
-}
+const readStoredToken = () => {
+  const raw = localStorage.getItem('token');
+  const cleaned = raw ? raw.replace(/^["']|["']$/g, '').trim() : '';
+  return cleaned && cleaned !== 'null' && cleaned !== 'undefined' ? cleaned : null;
+};
 
 export const useAuthStore = create((set) => ({
-  token: initialToken,
-  username: initialUsername,
+  token: readStoredToken(),
+  username: localStorage.getItem('username') || null,
+  profile: { ...DEFAULT_PROFILE },
+  steamLiveStatus: { synced: false, inGame: false, gameTitle: null, matchedItemId: null },
   isLoading: false,
+  isProfileLoading: false,
   error: null,
 
-  setAuth: (token, username) => {
-    const cleanToken = String(token || '').replace(/^["']|["']$/g, '').trim();
-    localStorage.setItem('token', cleanToken);
-    localStorage.setItem('username', username);
-    axios.defaults.headers.common['Authorization'] = `Bearer ${cleanToken}`;
-    set({ token: cleanToken, username, isLoading: false, error: null });
-  },
+  setProfileLocal: (patch) =>
+    set((state) => ({
+      profile: { ...state.profile, ...(typeof patch === 'function' ? patch(state.profile) : patch) },
+    })),
 
   hydrate: () => {
-    const savedToken = (localStorage.getItem('token') || '').replace(/^["']|["']$/g, '').trim() || null;
+    const savedToken = readStoredToken();
     const savedUsername = localStorage.getItem('username') || null;
-    if (savedToken) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${savedToken}`;
-    }
     set({ token: savedToken, username: savedUsername });
   },
 
@@ -41,7 +46,6 @@ export const useAuthStore = create((set) => ({
       const cleanToken = String(data.token || '').replace(/^["']|["']$/g, '').trim();
       localStorage.setItem('token', cleanToken);
       localStorage.setItem('username', data.username);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${cleanToken}`;
       set({ token: cleanToken, username: data.username, isLoading: false, error: null });
       return data;
     } catch (err) {
@@ -58,7 +62,6 @@ export const useAuthStore = create((set) => ({
       const cleanToken = String(data.token || '').replace(/^["']|["']$/g, '').trim();
       localStorage.setItem('token', cleanToken);
       localStorage.setItem('username', data.username);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${cleanToken}`;
       set({ token: cleanToken, username: data.username, isLoading: false, error: null });
       return data;
     } catch (err) {
@@ -68,12 +71,86 @@ export const useAuthStore = create((set) => ({
     }
   },
 
+  fetchProfile: async () => {
+    set({ isProfileLoading: true });
+    try {
+      const data = await usersApi.getProfile();
+const nextProfile = {
+        ...DEFAULT_PROFILE,
+        _id: data._id || '',
+        avatar: data.avatar || DEFAULT_PROFILE.avatar,
+        customTitle: data.customTitle || DEFAULT_PROFILE.customTitle,
+        favoriteGameId: data.favoriteGameId || '',
+        accentColor: data.accentColor || 'indigo',
+        steamSynced: Boolean(data.steamSynced),
+        steamId: data.steamId || '',
+      };
+      set((state) => ({
+        profile: nextProfile,
+        username: data.username || state.username,
+        isProfileLoading: false,
+      }));
+      return nextProfile;
+    } catch (err) {
+      set({ isProfileLoading: false });
+      throw err;
+    }
+  },
+
+  updateProfile: async (payload) => {
+    const data = await usersApi.updateProfile(payload);
+    set((state) => ({
+      profile: {
+        ...state.profile,
+        ...payload,
+        ...(data && typeof data === 'object' ? data : {}),
+      },
+    }));
+    return data;
+  },
+
+  syncSteam: async (steamInput) => {
+    const data = await usersApi.syncSteam(steamInput);
+    if (Array.isArray(data?.items)) {
+      useItemsStore.getState().setItems(data.items);
+    }
+    set((state) => ({
+      profile: { ...state.profile, steamSynced: true },
+    }));
+    return data;
+  },
+
+  unlinkSteam: async () => {
+    await usersApi.unlinkSteam();
+    set((state) => ({
+      profile: { ...state.profile, steamSynced: false, steamId: '' },
+      steamLiveStatus: { synced: false, inGame: false, gameTitle: null, matchedItemId: null },
+    }));
+  },
+
+  fetchSteamStatus: async () => {
+    try {
+      const status = await usersApi.getSteamStatus();
+      set({
+        steamLiveStatus: status || { synced: false, inGame: false, gameTitle: null, matchedItemId: null },
+      });
+      return status;
+    } catch {
+      return null;
+    }
+  },
+
   logout: () => {
     localStorage.removeItem('token');
     localStorage.removeItem('username');
-    delete axios.defaults.headers.common['Authorization'];
     useItemsStore.getState()?.reset?.();
-    set({ token: null, username: null, error: null });
+    set({
+      token: null,
+      username: null,
+      profile: { ...DEFAULT_PROFILE },
+      steamLiveStatus: { synced: false, inGame: false, gameTitle: null, matchedItemId: null },
+      error: null,
+    });
   },
 
   clearError: () => set({ error: null }),

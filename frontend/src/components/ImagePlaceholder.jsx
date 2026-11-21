@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * ImagePlaceholder - Local replacement for via.placeholder.com
  * Renders an inline SVG placeholder or styled box with an icon and optional text label.

@@ -1,81 +1,53 @@
 // frontend/src/App.jsx
-import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import axios from 'axios';
+import { LanguageProvider } from './i18n.js';
 import useAuthStore from './store/useAuthStore.js';
-
-import Home from './pages/Home.jsx';
+import Layout from './components/Layout.jsx';
 import LandingPage from './pages/LandingPage.jsx';
-
-// Глобальне налаштування axios для всіх компонентів
-axios.defaults.baseURL = 'http://localhost:5001';
+import GamesPage from './pages/GamesPage.jsx';
+import CinemaPage from './pages/CinemaPage.jsx';
+import CommunityPage from './pages/CommunityPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import TierListPage from './pages/TierListPage.jsx';
 
 export default function App() {
-  const { token, username, logout, hydrate } = useAuthStore();
-
-  useEffect(() => {
-    hydrate?.();
-  }, [hydrate]);
-
-  // Автоматично додаємо актуальний JWT-токен до кожного запиту
-  useEffect(() => {
-    const activeToken = (token || localStorage.getItem('token') || '').replace(/^["']|["']$/g, '').trim();
-    if (activeToken) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${activeToken}`;
-    } else {
-      delete axios.defaults.headers.common['Authorization'];
-    }
-  }, [token]);
-
-  // Якщо старий токен у браузері пошкоджений або від іншого ключа — очищуємо сесію для чистого входу
-  useEffect(() => {
-    const interceptor = axios.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        const status = error.response?.status;
-        const reqUrl = error.config?.url || '';
-        if (status === 401 && !reqUrl.includes('/auth/')) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('username');
-          if (typeof logout === 'function') logout();
-        }
-        return Promise.reject(error);
-      }
-    );
-
-    return () => {
-      axios.interceptors.response.eject(interceptor);
-    };
-  }, [logout]);
-
-  const isAuthenticated = Boolean(token || localStorage.getItem('token'));
+  const token = useAuthStore((s) => s.token);
 
   return (
-    <BrowserRouter>
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: {
-            background: '#111119',
-            color: '#fff',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '16px',
-            fontSize: '13px',
-            fontWeight: 600,
-          },
-        }}
-      />
-      <Routes>
-        {isAuthenticated ? (
-          <Route path="/*" element={<Home username={username} onLogout={logout} />} />
+    <LanguageProvider>
+      <BrowserRouter>
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: '#111118',
+              color: '#ffffff',
+              border: '1px solid rgba(255,255,255,0.12)',
+              borderRadius: '14px',
+              fontSize: '13px',
+            },
+          }}
+        />
+
+        {!token ? (
+          <Routes>
+            <Route path="*" element={<LandingPage />} />
+          </Routes>
         ) : (
-          <>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="/" element={<Navigate to="/games" replace />} />
+              <Route path="/games" element={<GamesPage />} />
+              <Route path="/cinema" element={<CinemaPage />} />
+              <Route path="/community" element={<CommunityPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/tier-list" element={<TierListPage />} />
+              <Route path="*" element={<Navigate to="/games" replace />} />
+            </Route>
+          </Routes>
         )}
-      </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </LanguageProvider>
   );
 }

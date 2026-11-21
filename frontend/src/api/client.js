@@ -1,3 +1,4 @@
+// frontend/src/api/client.js
 import axios from 'axios';
 
 const client = axios.create({
@@ -7,11 +8,11 @@ const client = axios.create({
   },
 });
 
-// Request interceptor: attach Bearer token if present
 client.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
+    const rawToken = localStorage.getItem('token');
+    const token = rawToken ? rawToken.replace(/^["']|["']$/g, '').trim() : '';
+    if (token && token !== 'null' && token !== 'undefined') {
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -20,14 +21,15 @@ client.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: handle 401 by clearing auth and optional redirect
 client.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const status = error.response?.status;
+    const reqUrl = error.config?.url || '';
+    if (status === 401 && !reqUrl.includes('/api/auth/')) {
       localStorage.removeItem('token');
       localStorage.removeItem('username');
-      if (typeof window !== 'undefined' && !window.location.pathname.includes('/auth')) {
+      if (typeof window !== 'undefined' && window.location.pathname !== '/') {
         window.location.href = '/';
       }
     }
@@ -36,4 +38,3 @@ client.interceptors.response.use(
 );
 
 export default client;
-

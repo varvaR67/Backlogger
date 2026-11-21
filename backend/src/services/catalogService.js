@@ -28,7 +28,7 @@ const STEAM_GENRE_RULES = {
   'simulation': { ids: ['28'], words: ['simulat', 'симулятор'] },
   'puzzle': { ids: ['4'], words: ['puzzle', 'головоломк', 'пазл', 'логіч'] },
   'shooter': { ids: [], words: ['shooter', 'шутер', 'fps', 'стрілянк', 'стрелялк', 'снайпер'] },
-  'tag:horror': { ids: [], words: ['horror', 'горор', 'хоррор', 'жах', 'страшн', 'scary', ' кошмар'] },
+  'tag:horror': { ids: [], words: ['horror', 'горор', 'хоррор', 'жах', 'страшн', 'scary', 'кошмар'] },
   'fighting': { ids: [], words: ['fighting', 'файтинг', 'бійк', 'бойов', 'martial', 'brawler'] }
 };
 
@@ -118,8 +118,8 @@ async function getSteamAppDetails(appId) {
       steamDetailsCache.set(key, info);
       return info;
     }
-  } catch (e) {
-    // Ігноруємо помилку окремого тайтлу
+  } catch {
+    // Ігноруємо помилку деталей окремого тайтлу
   }
 
   return {
@@ -205,9 +205,6 @@ async function fallbackSteamSearch(query, cleanGenre, cleanCategory, cleanYear, 
       );
 
       let filtered = enriched.filter((item) => {
-        if (query && !item.title.toLowerCase().includes(query.toLowerCase())) {
-          // Залишаємо, якщо Steam знайшов за альтернативною назвою, але перевіряємо фільтри
-        }
         if ((cleanGenre || cleanCategory) && !matchesSteamFilters(item.title, item._details, cleanGenre, cleanCategory)) {
           return false;
         }
@@ -227,26 +224,23 @@ async function fallbackSteamSearch(query, cleanGenre, cleanCategory, cleanYear, 
   return [];
 }
 
-async function fetchRawgWithProxyFallback(rawgUrl) {
-  if (Date.now() >= rawgDirectBlockedUntil) {
-    try {
-      const directRes = await axios.get(rawgUrl, {
-        timeout: 2200,
-        httpsAgent: ipv4Agent,
-        headers: { 'User-Agent': 'BackloggerApp/1.0' }
-      });
-      if (directRes.data?.results) return directRes.data;
-    } catch (directErr) {
-      rawgDirectBlockedUntil = Date.now() + 30 * 60 * 1000;
-    }
+async function fetchRawgDirect(rawgUrl) {
+  if (Date.now() < rawgDirectBlockedUntil) {
+    throw new Error('RAWG тимчасово недоступний, перемикаємося на Steam');
   }
 
-  const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(rawgUrl)}`;
-  const proxyRes = await axios.get(proxyUrl, {
-    timeout: 4500,
-    httpsAgent: ipv4Agent
-  });
-  return typeof proxyRes.data === 'string' ? JSON.parse(proxyRes.data) : proxyRes.data;
+  try {
+    const directRes = await axios.get(rawgUrl, {
+      timeout: 3000,
+      httpsAgent: ipv4Agent,
+      headers: { 'User-Agent': 'BackloggerApp/1.0' }
+    });
+    if (directRes.data?.results) return directRes.data;
+    throw new Error('Порожня відповідь від RAWG');
+  } catch (directErr) {
+    rawgDirectBlockedUntil = Date.now() + 30 * 60 * 1000;
+    throw directErr;
+  }
 }
 
 async function searchGames({ q = '', genre = '', category = '', year = '', sort = 'popular' }) {
@@ -294,7 +288,7 @@ async function searchGames({ q = '', genre = '', category = '', year = '', sort 
   }
 
   try {
-    const data = await fetchRawgWithProxyFallback(url);
+    const data = await fetchRawgDirect(url);
     let results = (data?.results || []).map((game) => ({
       rawgId: game.id,
       title: game.name,
@@ -314,7 +308,7 @@ async function searchGames({ q = '', genre = '', category = '', year = '', sort 
 
     return results.slice(0, 10);
   } catch (err) {
-    console.warn('RAWG та проксі не відповіли, використовуємо розумний пошук Steam...');
+    console.warn('RAWG не відповів, використовуємо резервний пошук Steam:', err.message);
     return fallbackSteamSearch(query, cleanGenre, cleanCategory, cleanYear, cleanSort);
   }
 }
@@ -431,7 +425,7 @@ async function searchMedia({ q = '', genre = '', category = '', year = '', sort 
           if (isTv && d.number_of_episodes > 0) totalEpisodes = d.number_of_episodes;
           if (Array.isArray(d.genres) && d.genres.length > 0) genres = d.genres.slice(0, 2).map((g) => g.name);
         }
-      } catch (detailErr) {
+      } catch {
         // Ігноруємо помилку деталей окремого тайтлу
       }
 

@@ -4,11 +4,10 @@ const itemRepository = require('../repositories/itemRepository');
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
-// Актуальні моделі Groq (осінь 2026)
 const MODELS_TO_TRY = [
-  'openai/gpt-oss-120b', // Рекомендована потужна заміна для Llama 70B
-  'qwen/qwen3.6-27b',    // Відмінна альтернатива для складних завдань
-  'openai/gpt-oss-20b'   // Супер-швидка заміна для Llama 8B
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.6-27b',
+  'openai/gpt-oss-20b'
 ];
 
 async function generateChatResponse(userId, { prompt = '', mode = 'games', lang = 'uk', history = [] }) {
@@ -75,8 +74,7 @@ async function generateChatResponse(userId, { prompt = '', mode = 'games', lang 
     ? 'Відповідай ТІЛЬКИ російською мовою (Русский).'
     : 'Відповідай ТІЛЬКИ українською мовою.';
 
-  // Суворі правила форматування:
-  const formatRules = "ВАЖЛИВО: Не використовуй горизонтальні лінії (---). Для списків використовуй звичайні цифри (1. 2. 3.) або маркери (-). Заголовки пиши через `##`. Назви тайтлів виділяй жирним (**Назва**).";
+  const formatRules = 'ВАЖЛИВО: Не використовуй горизонтальні лінії (---), таблиці та курсив через підкреслення (_текст_). Для списків використовуй звичайні цифри (1. 2. 3.) або дефіси (-). Заголовки пиши через ##. Назви тайтлів виділяй жирним (**Назва**).';
 
   const systemInstructionText = isCinema
     ? `Ти — харизматичний, ерудований кінокритик на платформі Backlogger. ${langDirective} Спілкуйся живо, дружньо і по суті.
@@ -90,7 +88,7 @@ ${formatRules}
 
   const messagesArray = [{ role: 'system', content: systemInstructionText }];
   const recentHistory = Array.isArray(history) ? history.slice(-8) : [];
-  
+
   for (const msg of recentHistory) {
     if (!msg || typeof msg.text !== 'string') continue;
     const cleanText = msg.text.slice(0, 1000).trim();
@@ -104,6 +102,8 @@ ${formatRules}
   if (messagesArray.length === 1 || messagesArray[messagesArray.length - 1].role !== 'user') {
     messagesArray.push({ role: 'user', content: cleanPrompt });
   }
+
+  let lastErrorMessage = '';
 
   for (const modelName of MODELS_TO_TRY) {
     try {
@@ -124,16 +124,16 @@ ${formatRules}
         if (reply) return { reply };
       }
     } catch (apiErr) {
-      const errorMessage = apiErr.response?.data?.error?.message || apiErr.message;
-      console.error(`Модель ${modelName} повернула помилку:`, errorMessage);
-      
-      const err = new Error(`Помилка від Groq API: ${errorMessage}`);
-      err.statusCode = 502;
-      throw err;
+      lastErrorMessage = apiErr.response?.data?.error?.message || apiErr.message;
+      console.error(`Модель ${modelName} повернула помилку:`, lastErrorMessage);
     }
   }
 
-  const err = new Error('ШІ-помічник зараз перевантажений. Спробуй ще раз за кілька секунд.');
+  const err = new Error(
+    lastErrorMessage
+      ? `ШІ-помічник зараз недоступний (${lastErrorMessage}). Спробуй ще раз за кілька секунд.`
+      : 'ШІ-помічник зараз перевантажений. Спробуй ще раз за кілька секунд.'
+  );
   err.statusCode = 502;
   throw err;
 }

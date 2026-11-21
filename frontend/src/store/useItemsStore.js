@@ -1,3 +1,4 @@
+// frontend/src/store/useItemsStore.js
 import { create } from 'zustand';
 import { itemsApi } from '../api/itemsApi.js';
 
@@ -14,14 +15,19 @@ export const useItemsStore = create((set, get) => ({
   items: [],
   isLoading: false,
   error: null,
-  activeTimerSession: null, // { itemId, startedAt: number }
+  activeTimerSession: null, // { itemId, title, startedAt }
 
-  reset: () => set({ items: [], activeTimerSession: null, error: null }),
+  setItems: (items) => set({ items: Array.isArray(items) ? items : [] }),
 
-  startTimerSession: (itemId) => {
+  reset: () => set({ items: [], activeTimerSession: null, error: null, isLoading: false }),
+
+  startTimerSession: (item) => {
+    const itemId = typeof item === 'string' ? item : item?._id;
+    const title = typeof item === 'string' ? '' : item?.title || '';
     set({
       activeTimerSession: {
         itemId,
+        title,
         startedAt: Date.now(),
       },
     });
@@ -36,9 +42,10 @@ export const useItemsStore = create((set, get) => ({
   fetchItems: async () => {
     set({ isLoading: true, error: null });
     try {
-      const items = await itemsApi.getAll();
-      set({ items, isLoading: false });
-      return items;
+      const data = await itemsApi.getAll();
+      const list = Array.isArray(data) ? data : (data?.items || []);
+      set({ items: list, isLoading: false });
+      return list;
     } catch (err) {
       const message = err.response?.data?.message || 'Не вдалося завантажити колекцію';
       set({ isLoading: false, error: message });
@@ -47,17 +54,16 @@ export const useItemsStore = create((set, get) => ({
   },
 
   addItem: async (itemData) => {
-    set({ isLoading: true, error: null });
+    set({ error: null });
     try {
       const newItem = await itemsApi.create(itemData);
       set((state) => ({
         items: [newItem, ...state.items],
-        isLoading: false,
       }));
       return newItem;
     } catch (err) {
       const message = err.response?.data?.message || 'Не вдалося додати тайтл';
-      set({ isLoading: false, error: message });
+      set({ error: message });
       throw err;
     }
   },

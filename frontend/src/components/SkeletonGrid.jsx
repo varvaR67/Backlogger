@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * SkeletonGrid - Animated skeleton placeholder grid for loading states
  * @param {number} count - number of skeleton items to show (default: 10)
