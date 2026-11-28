@@ -109,7 +109,8 @@ const FEATURE_STYLES = [
 ];
 
 export default function LandingPage() {
-  const { login, register } = useAuthStore();
+  const login = useAuthStore((s) => s.login);
+  const register = useAuthStore((s) => s.register);
   const { t, lang, changeLanguage } = useTranslation();
 
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -155,37 +156,16 @@ export default function LandingPage() {
     <div className="min-h-screen bg-[#050508] text-white flex flex-col justify-between selection:bg-indigo-500/30 overflow-x-hidden relative font-sans">
       <style>{`
         button, a { -webkit-tap-highlight-color: transparent; }
-        @keyframes floatOrbLeft {
-          0% { transform: translate3d(0px, 0px, 0) scale(1); }
-          50% { transform: translate3d(200px, 50px, 0) scale(1.1); }
-          100% { transform: translate3d(-60px, 25px, 0) scale(0.95); }
-        }
-        @keyframes floatOrbRight {
-          0% { transform: translate3d(0px, 0px, 0) scale(1); }
-          50% { transform: translate3d(-200px, 45px, 0) scale(1.1); }
-          100% { transform: translate3d(60px, -25px, 0) scale(0.95); }
-        }
-        .animate-orb-left { animation: floatOrbLeft 14s ease-in-out infinite alternate; will-change: transform; }
-        .animate-orb-right { animation: floatOrbRight 16s ease-in-out infinite alternate; will-change: transform; }
       `}</style>
 
-      {/* Анімовані фонові сфери */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div
-          className="animate-orb-left absolute -top-32 -left-20 w-[680px] h-[500px] rounded-full opacity-75"
-          style={{
-            background: 'radial-gradient(circle, rgba(99, 102, 241, 0.28) 0%, rgba(139, 92, 246, 0.12) 45%, transparent 72%)',
-            filter: 'blur(50px)',
-          }}
-        />
-        <div
-          className="animate-orb-right absolute top-10 -right-24 w-[620px] h-[480px] rounded-full opacity-70"
-          style={{
-            background: 'radial-gradient(circle, rgba(225, 29, 72, 0.20) 0%, rgba(16, 185, 129, 0.10) 45%, transparent 72%)',
-            filter: 'blur(55px)',
-          }}
-        />
-      </div>
+      {/* Один статичний шар з м'якими градієнтами без важкого filter: blur */}
+      <div
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{
+          backgroundImage:
+            'radial-gradient(680px 500px at 14% 6%, rgba(99, 102, 241, 0.24), rgba(139, 92, 246, 0.10) 44%, transparent 72%), radial-gradient(620px 480px at 88% 18%, rgba(225, 29, 72, 0.18), rgba(16, 185, 129, 0.08) 44%, transparent 72%)',
+        }}
+      />
 
       {/* Шапка */}
       <header className="w-full max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-2 relative z-20">
@@ -199,7 +179,7 @@ export default function LandingPage() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <div className="flex items-center bg-[#111118]/90 p-0.5 sm:p-1 rounded-xl border border-white/10 text-[11px] sm:text-xs font-extrabold">
+          <div className="flex items-center bg-[#111118]/95 p-0.5 sm:p-1 rounded-xl border border-white/10 text-[11px] sm:text-xs font-extrabold">
             {[
               { code: 'uk', label: 'UA' },
               { code: 'en', label: 'EN' },
@@ -209,7 +189,7 @@ export default function LandingPage() {
                 key={l.code}
                 type="button"
                 onClick={() => changeLanguage(l.code)}
-                className={`px-2 sm:px-2.5 py-1 rounded-lg uppercase transition-all cursor-pointer active:scale-95 ${
+                className={`px-2 sm:px-2.5 py-1 rounded-lg uppercase transition-colors cursor-pointer active:scale-95 ${
                   lang === l.code ? 'bg-indigo-600 text-white shadow' : 'text-gray-400 hover:text-white'
                 }`}
               >
@@ -221,7 +201,7 @@ export default function LandingPage() {
           <button
             type="button"
             onClick={() => openAuthModal('login')}
-            className="px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-all shadow-lg shadow-indigo-600/25 flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
+            className="px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-lg shadow-indigo-600/25 flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
           >
             <LogIn className="w-3.5 h-3.5 shrink-0" />
             <span>{t('landing_login')}</span>
@@ -232,9 +212,9 @@ export default function LandingPage() {
       {/* Основний контент */}
       <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-16 relative z-10 flex-1 flex flex-col justify-center items-center text-center">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+          transition={{ duration: 0.3 }}
           className="max-w-3xl mx-auto w-full"
         >
           <div className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] sm:text-xs font-bold mb-6">
@@ -255,7 +235,7 @@ export default function LandingPage() {
           </p>
 
           {/* Статистика */}
-          <div className="w-full sm:w-auto inline-grid grid-cols-3 gap-3 sm:gap-10 bg-[#111118]/90 backdrop-blur-md border border-white/10 rounded-3xl px-4 sm:px-10 py-4 mb-9 shadow-2xl items-stretch">
+          <div className="w-full sm:w-auto inline-grid grid-cols-3 gap-3 sm:gap-10 bg-[#111118]/95 border border-white/10 rounded-3xl px-4 sm:px-10 py-4 mb-9 shadow-2xl items-stretch">
             <div className="flex flex-col items-center justify-between gap-1.5">
               <div className="text-[11px] text-gray-400 leading-tight">{t('landing_stat1')}</div>
               <div className="text-base sm:text-2xl font-black text-white flex items-center justify-center gap-1.5 whitespace-nowrap">
@@ -281,7 +261,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => openAuthModal('register')}
-              className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 text-white font-extrabold text-sm sm:text-base shadow-2xl shadow-indigo-500/30 flex items-center justify-center gap-2 transition-all sm:hover:scale-105 active:scale-[0.97] cursor-pointer"
+              className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 text-white font-extrabold text-sm sm:text-base shadow-2xl shadow-indigo-500/30 flex items-center justify-center gap-2 transition-transform sm:hover:scale-105 active:scale-[0.97] cursor-pointer"
             >
               <UserPlus className="w-5 h-5" />
               <span>{t('landing_btn_reg')}</span>
@@ -290,7 +270,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="w-full sm:w-auto px-6 py-4 rounded-full bg-white/[0.04] hover:bg-white/[0.09] active:bg-white/[0.12] border border-white/15 text-gray-200 hover:text-white font-bold text-sm transition-all cursor-pointer active:scale-[0.97]"
+              className="w-full sm:w-auto px-6 py-4 rounded-full bg-white/[0.04] hover:bg-white/[0.09] active:bg-white/[0.12] border border-white/15 text-gray-200 hover:text-white font-bold text-sm transition-colors cursor-pointer active:scale-[0.97]"
             >
               {extra.ctaLogin}
             </button>
@@ -311,7 +291,7 @@ export default function LandingPage() {
                 <div
                   key={card.title}
                   onClick={() => openAuthModal('register')}
-                  className={`group cursor-pointer bg-[#0b0b11]/90 backdrop-blur-md border border-white/[0.08] ${style.border} rounded-2xl p-5 transition-all duration-200 sm:hover:-translate-y-1 active:scale-[0.97] relative overflow-hidden`}
+                  className={`group cursor-pointer bg-[#0b0b11]/95 border border-white/[0.08] ${style.border} rounded-2xl p-5 transition-transform duration-200 sm:hover:-translate-y-1 active:scale-[0.97] relative overflow-hidden`}
                 >
                   <div className={`absolute inset-0 bg-gradient-to-br ${style.glow} opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity pointer-events-none`} />
                   <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center mb-3.5 relative z-10">
@@ -335,20 +315,22 @@ export default function LandingPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             onClick={() => setIsAuthOpen(false)}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0, y: 20 }}
+              initial={{ scale: 0.96, opacity: 0, y: 16 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0, y: 20 }}
+              exit={{ scale: 0.96, opacity: 0, y: 16 }}
+              transition={{ duration: 0.18 }}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md bg-[#0e0e16] border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl relative"
             >
               <button
                 type="button"
                 onClick={() => setIsAuthOpen(false)}
-                className="absolute top-5 right-5 p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-90 text-gray-400 hover:text-white transition-all"
+                className="absolute top-5 right-5 p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-90 text-gray-400 hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -406,7 +388,7 @@ export default function LandingPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-[0.98] disabled:opacity-50 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-[0.98] disabled:opacity-50 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   {isSubmitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -423,7 +405,7 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}
-                  className="text-xs font-bold text-indigo-400 hover:text-indigo-300 active:scale-95 transition-all cursor-pointer"
+                  className="text-xs font-bold text-indigo-400 hover:text-indigo-300 active:scale-95 transition-colors cursor-pointer"
                 >
                   {authMode === 'login' ? t('auth_switch_to_reg') : t('auth_switch_to_login')}
                 </button>
