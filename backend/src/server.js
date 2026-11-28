@@ -17,7 +17,6 @@ const catalogRoutes = require('./routes/catalogRoutes');
 const playlistRoutes = require('./routes/playlistRoutes');
 const discussionRoutes = require('./routes/discussionRoutes');
 const aiRoutes = require('./routes/aiRoutes');
-// ДОДАНО: імпорт маршрутів Steam
 const steamRoutes = require('./routes/steamRoutes');
 
 if ((process.env.JWT_SECRET || '').length < 32) {
@@ -31,7 +30,7 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
 
 const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:3000')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
@@ -49,6 +48,10 @@ app.use(
 );
 
 app.use(express.json({ limit: '100kb' }));
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', service: 'backlogger-api' });
+});
 
 const globalLimiter = createRateLimiter({
   windowMs: 60 * 1000,
@@ -70,7 +73,6 @@ app.use('/api/catalog', catalogRoutes);
 app.use('/api/playlists', playlistRoutes);
 app.use('/api/discussions', discussionRoutes);
 app.use('/api/ai', aiRoutes);
-// ДОДАНО: підключення маршрутів Steam до головного сервера
 app.use('/api/steam', steamRoutes);
 
 app.use((err, req, res, next) => {

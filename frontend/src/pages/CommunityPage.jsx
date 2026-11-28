@@ -136,7 +136,7 @@ export default function CommunityPage() {
           <button
             type="button"
             onClick={() => setCommunityTab('games')}
-            className={`px-5 py-2 rounded-full text-xs font-extrabold flex items-center gap-2 transition-all ${
+            className={`px-4 sm:px-5 py-2 rounded-full text-xs font-extrabold flex items-center gap-2 transition-all active:scale-95 ${
               !isMovies ? 'bg-indigo-500 text-white shadow-lg' : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -146,7 +146,7 @@ export default function CommunityPage() {
           <button
             type="button"
             onClick={() => setCommunityTab('movies')}
-            className={`px-5 py-2 rounded-full text-xs font-extrabold flex items-center gap-2 transition-all ${
+            className={`px-4 sm:px-5 py-2 rounded-full text-xs font-extrabold flex items-center gap-2 transition-all active:scale-95 ${
               isMovies ? 'bg-rose-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -180,7 +180,7 @@ export default function CommunityPage() {
             {activeHits.map((hit, idx) => (
               <div
                 key={hit._id || hit.title || idx}
-                className="group bg-[#0b0b10] border border-white/[0.08] hover:border-emerald-400/50 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg"
+                className="group bg-[#0b0b10] border border-white/[0.08] hover:border-emerald-400/50 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 sm:hover:-translate-y-1 shadow-lg"
               >
                 <div className="relative aspect-[3/4] bg-black overflow-hidden">
                   <MediaCover
@@ -217,14 +217,14 @@ export default function CommunityPage() {
                     <button
                       type="button"
                       onClick={() => handleAddItem(hit, 'backlog')}
-                      className="flex-1 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500 text-indigo-200 hover:text-white border border-indigo-400/30 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                      className="flex-1 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500 active:bg-indigo-500 active:scale-95 text-indigo-200 hover:text-white border border-indigo-400/30 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
                     >
                       <Plus className="w-3 h-3" /> {isMovies ? t('st_m_backlog') : t('tab_backlog')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAddItem(hit, 'wishlist')}
-                      className="p-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500 text-pink-300 hover:text-white border border-pink-400/30 transition-all"
+                      className="p-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500 active:bg-pink-500 active:scale-90 text-pink-300 hover:text-white border border-pink-400/30 transition-all"
                       title={t('to_wishlist')}
                     >
                       <Heart className="w-3.5 h-3.5" />
@@ -247,7 +247,7 @@ export default function CommunityPage() {
             <button
               type="button"
               onClick={() => openModal('top100')}
-              className="px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg transition-all"
+              className="px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg transition-all"
             >
               <Trophy className="w-3.5 h-3.5 text-amber-300" />
               <span>Відкрити весь Топ-100 фільмів</span>
@@ -259,7 +259,7 @@ export default function CommunityPage() {
           {activeReleases.map((tg, idx) => (
             <div
               key={tg.rawgId || tg.title || idx}
-              className="group bg-[#0b0b10] border border-white/[0.08] hover:border-indigo-400/40 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1"
+              className="group bg-[#0b0b10] border border-white/[0.08] hover:border-indigo-400/40 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 sm:hover:-translate-y-1"
             >
               <div className="relative aspect-[3/4] bg-black overflow-hidden">
                 <MediaCover
@@ -283,10 +283,10 @@ export default function CommunityPage() {
                   <button
                     type="button"
                     onClick={() => handleAddItem(tg, 'backlog')}
-                    className={`flex-1 py-1.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1 transition-all border ${
+                    className={`flex-1 py-1.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1 transition-all active:scale-95 border ${
                       isMovies
-                        ? 'bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white border-rose-400/30'
-                        : 'bg-indigo-500/20 hover:bg-indigo-500 text-indigo-200 hover:text-white border-indigo-400/30'
+                        ? 'bg-rose-500/20 hover:bg-rose-500 active:bg-rose-500 text-rose-200 hover:text-white border-rose-400/30'
+                        : 'bg-indigo-500/20 hover:bg-indigo-500 active:bg-indigo-500 text-indigo-200 hover:text-white border-indigo-400/30'
                     }`}
                   >
                     <Plus className="w-3 h-3" /> {isMovies ? t('st_m_backlog') : t('tab_backlog')}
@@ -294,7 +294,7 @@ export default function CommunityPage() {
                   <button
                     type="button"
                     onClick={() => handleAddItem(tg, 'wishlist')}
-                    className="p-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500 text-pink-300 hover:text-white border border-pink-400/30 transition-all"
+                    className="p-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500 active:bg-pink-500 active:scale-90 text-pink-300 hover:text-white border border-pink-400/30 transition-all"
                     title={t('to_wishlist')}
                   >
                     <Heart className="w-3.5 h-3.5" />
@@ -317,7 +317,7 @@ export default function CommunityPage() {
           <button
             type="button"
             onClick={() => openModal('playlist', { category: communityTab })}
-            className={`px-4 py-2 rounded-full text-white text-xs font-bold flex items-center gap-1.5 shadow-lg transition-all hover:-translate-y-0.5 ${
+            className={`px-4 py-2 rounded-full text-white text-xs font-bold flex items-center gap-1.5 shadow-lg transition-all sm:hover:-translate-y-0.5 active:scale-95 ${
               isMovies ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-500 hover:bg-indigo-600'
             }`}
           >
@@ -357,7 +357,7 @@ export default function CommunityPage() {
                           <button
                             type="button"
                             onClick={() => likePlaylist(pl._id)}
-                            className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 hover:bg-pink-500/20 text-[11px] text-gray-300 hover:text-pink-300 border border-white/10 transition-all"
+                            className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 hover:bg-pink-500/20 active:scale-90 text-[11px] text-gray-300 hover:text-pink-300 border border-white/10 transition-all"
                           >
                             <Heart className={`w-3 h-3 ${likesCount > 0 ? 'text-pink-400 fill-pink-400' : ''}`} />
                             <span>{likesCount}</span>
@@ -367,7 +367,7 @@ export default function CommunityPage() {
                           <button
                             type="button"
                             onClick={() => handleRequestDeletePlaylist(pl)}
-                            className="p-1 rounded-lg bg-black/40 hover:bg-red-500/25 text-gray-400 hover:text-red-300 border border-white/10 transition-colors"
+                            className="p-1 rounded-lg bg-black/40 hover:bg-red-500/25 active:scale-90 text-gray-400 hover:text-red-300 border border-white/10 transition-all"
                             title="Видалити свій плейлист"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -400,7 +400,7 @@ export default function CommunityPage() {
                           <button
                             type="button"
                             onClick={() => handleAddItem(g, 'wishlist')}
-                            className="p-1.5 rounded-lg bg-pink-500/15 hover:bg-pink-500 text-pink-300 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-pink-500/15 hover:bg-pink-500 active:scale-90 text-pink-300 hover:text-white transition-all"
                             title={t('to_wishlist')}
                           >
                             <Heart className="w-3.5 h-3.5" />
@@ -408,7 +408,7 @@ export default function CommunityPage() {
                           <button
                             type="button"
                             onClick={() => handleAddItem(g, 'backlog')}
-                            className="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500 text-indigo-300 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500 active:scale-90 text-indigo-300 hover:text-white transition-all"
                             title="Додати у колекцію"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -429,22 +429,22 @@ export default function CommunityPage() {
         )}
       </section>
 
-      <section className="bg-[#0b0b10]/90 border border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-5">
+      <section className="bg-[#0b0b10]/90 border border-white/[0.08] rounded-3xl p-4 sm:p-6 space-y-5">
         <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          <MessageCircle className={`w-5 h-5 ${isMovies ? 'text-rose-400' : 'text-indigo-400'}`} />
+          <MessageCircle className={`w-5 h-5 shrink-0 ${isMovies ? 'text-rose-400' : 'text-indigo-400'}`} />
           <span>
             {isMovies ? 'Обговорення фільмів, питання та рекомендації' : 'Обговорення ігор та поради спільноти'}
           </span>
         </h2>
 
-        <form onSubmit={handleCreateDiscussion} className="bg-black/40 border border-white/10 rounded-2xl p-4 space-y-3">
+        <form onSubmit={handleCreateDiscussion} className="bg-black/40 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3">
           <div className="flex flex-wrap gap-2">
             {['Рекомендація', 'Питання по сюжету', 'Пошук на вечір', 'Враження'].map((tag) => (
               <button
                 type="button"
                 key={tag}
                 onClick={() => setNewTopicTag(tag)}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-all active:scale-95 ${
                   newTopicTag === tag
                     ? isMovies
                       ? 'bg-rose-500/25 text-rose-200 border-rose-400/50'
@@ -463,9 +463,9 @@ export default function CommunityPage() {
             value={newTopicTitle}
             onChange={(e) => setNewTopicTitle(e.target.value)}
             placeholder={isMovies ? 'Тема (наприклад: Порадьте крутий трилер на вечір)...' : 'Тема обговорення...'}
-            className="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none"
+            className="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500/50"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               required
@@ -473,12 +473,12 @@ export default function CommunityPage() {
               value={newTopicBody}
               onChange={(e) => setNewTopicBody(e.target.value)}
               placeholder="Напиши своє питання або рекомендацію..."
-              className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none"
+              className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500/50"
             />
             <button
               type="submit"
               disabled={isPublishingTopic}
-              className={`px-5 py-2 rounded-xl text-white text-xs font-bold shrink-0 disabled:opacity-50 ${
+              className={`w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-xl text-white text-xs font-bold shrink-0 disabled:opacity-50 active:scale-[0.97] transition-all ${
                 isMovies ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-500 hover:bg-indigo-600'
               }`}
             >
@@ -505,7 +505,7 @@ export default function CommunityPage() {
                   <button
                     type="button"
                     onClick={() => likeDiscussion(disc._id)}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-pink-500/20 text-xs text-gray-300 border border-white/10"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-pink-500/20 active:scale-90 text-xs text-gray-300 border border-white/10 transition-all shrink-0"
                   >
                     <Heart className={`w-3.5 h-3.5 ${disc.likes?.length > 0 ? 'text-pink-400 fill-pink-400' : ''}`} />
                     <span>{disc.likes?.length || 0}</span>
@@ -529,12 +529,12 @@ export default function CommunityPage() {
                     value={replyTexts[disc._id] || ''}
                     onChange={(e) => setReplyTexts((prev) => ({ ...prev, [disc._id]: e.target.value }))}
                     placeholder="Написати відповідь..."
-                    className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
+                    className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => handleReply(disc._id)}
-                    className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white"
+                    className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-bold text-white transition-all shrink-0"
                   >
                     {t('btn_reply')}
                   </button>
@@ -603,7 +603,7 @@ export default function CommunityPage() {
                       <button
                         type="button"
                         onClick={() => toggleFeedLike(feedItem._id)}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-pink-500/20 text-gray-300 hover:text-pink-300 border border-white/10 transition-all"
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-pink-500/20 active:scale-90 text-gray-300 hover:text-pink-300 border border-white/10 transition-all"
                       >
                         <Heart className={`w-3.5 h-3.5 ${likesCount > 0 ? 'text-pink-400 fill-pink-400' : ''}`} />
                         <span className="font-bold">{likesCount}</span>

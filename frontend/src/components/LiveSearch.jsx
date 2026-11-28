@@ -268,9 +268,9 @@ function LiveSearchInner({ onAddGame, mode = 'games' }) {
 
   return (
     <div ref={wrapperRef} className="relative max-w-2xl mx-auto mb-8 z-30">
-      <div className="relative flex items-center">
+<div className="relative flex items-center">
         <Search
-          className={`w-5 h-5 absolute left-4 pointer-events-none ${isMovies ? 'text-rose-400' : 'text-indigo-400'}`}
+          className={`w-4 h-4 sm:w-5 sm:h-5 absolute left-3.5 sm:left-4 z-10 pointer-events-none ${isMovies ? 'text-rose-400' : 'text-indigo-400'}`}
         />
         <input
           type="text"
@@ -290,12 +290,12 @@ function LiveSearchInner({ onAddGame, mode = 'games' }) {
             }
           }}
           placeholder={isMovies ? t('search_movies_placeholder') : t('search_placeholder')}
-          className={`w-full bg-[#0b0b10]/95 backdrop-blur-md border rounded-2xl pl-12 pr-36 py-3.5 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none transition-all shadow-xl ${
+          className={`w-full bg-[#0b0b10]/95 backdrop-blur-md border rounded-2xl pl-10 sm:pl-12 pr-24 sm:pr-36 py-3.5 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none transition-all shadow-xl ${
             isMovies ? 'border-rose-500/25 focus:border-rose-400/60' : 'border-white/10 focus:border-indigo-400/60'
           }`}
         />
 
-        <div className="absolute right-2 flex items-center gap-1.5">
+        <div className="absolute right-2 z-10 flex items-center gap-1.5">
           {isSearching && (
             <Loader2 className={`w-4 h-4 animate-spin ${isMovies ? 'text-rose-400' : 'text-indigo-400'}`} />
           )}
@@ -309,7 +309,7 @@ function LiveSearchInner({ onAddGame, mode = 'games' }) {
                 setResults([]);
                 setIsOpen(false);
               }}
-              className="text-gray-400 hover:text-white p-1.5 rounded-lg"
+              className="text-gray-400 hover:text-white active:scale-90 p-1.5 rounded-lg transition-transform"
               title={t('filter_reset')}
             >
               <X className="w-4 h-4" />
@@ -323,7 +323,7 @@ function LiveSearchInner({ onAddGame, mode = 'games' }) {
               setIsFilterOpen(nextState);
               if (nextState) setIsOpen(false);
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
               activeFiltersCount > 0 || isFilterOpen
                 ? isMovies
                   ? 'bg-rose-600 text-white border-rose-400'

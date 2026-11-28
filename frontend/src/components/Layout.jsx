@@ -1,13 +1,14 @@
 // frontend/src/components/Layout.jsx
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Bot } from 'lucide-react';
 import toast from 'react-hot-toast';
 import HomeNavbar, {
   LiveSessionTimer,
   SteamPromoBanner,
 } from './HomeNavbar.jsx';
+import MobileBottomNav from './MobileBottomNav.jsx';
 import Footer from './Footer.jsx';
 import ModalManager from './modals/ModalManager.jsx';
 import { useTranslation } from '../i18n.js';
@@ -111,6 +112,9 @@ export default function Layout() {
     <div className="min-h-screen bg-[#050508] text-white selection:bg-indigo-500/30 relative overflow-x-hidden font-sans flex flex-col">
       <style>{`
         :root { color-scheme: dark; }
+        button, a { -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
         ::-webkit-scrollbar-track { background: rgba(9, 9, 13, 0.75); border-radius: 9999px; }
@@ -176,22 +180,25 @@ export default function Layout() {
         }}
       />
 
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-9 relative z-10 flex-1 flex flex-col">
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-9 relative z-10 flex-1 flex flex-col">
         <HomeNavbar isCinemaView={isCinemaView} />
         <main className="flex-1 w-full">
           <Outlet />
         </main>
       </div>
 
-      <div className="mt-16">
+      <div className="mt-14 pb-28 lg:pb-0">
         <Footer />
       </div>
 
-      <button
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.9 }}
         onClick={() => openModal('ai', { mode: isCinemaView ? 'movies' : 'games' })}
-        className={`fixed bottom-6 right-6 z-40 p-4 rounded-full bg-[#121218] text-white shadow-2xl border border-white/15 hover:scale-105 transition-all flex items-center gap-2 ${
-          isCinemaView ? 'hover:bg-rose-600' : 'hover:bg-indigo-600'
+        className={`fixed bottom-[88px] right-4 lg:bottom-6 lg:right-6 z-40 p-3.5 sm:p-4 rounded-full bg-[#121218]/95 backdrop-blur-md text-white shadow-2xl border border-white/15 sm:hover:scale-105 transition-colors flex items-center gap-2 ${
+          isCinemaView
+            ? 'hover:bg-rose-600 active:bg-rose-600 border-rose-400/30'
+            : 'hover:bg-indigo-600 active:bg-indigo-600 border-indigo-400/30'
         }`}
       >
         <Bot
@@ -200,7 +207,9 @@ export default function Layout() {
         <span className="hidden sm:inline text-xs font-bold pr-1">
           {isCinemaView ? t('nav_ai_cinema_guide') : t('nav_ai_guide')}
         </span>
-      </button>
+      </motion.button>
+
+      <MobileBottomNav isCinemaView={isCinemaView} />
 
       <ModalManager isCinemaView={isCinemaView} />
     </div>

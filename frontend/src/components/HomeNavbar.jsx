@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   Square,
+  Globe,
 } from 'lucide-react';
 import { useTranslation } from '../i18n.js';
 import useAuthStore from '../store/useAuthStore.js';
@@ -54,21 +55,21 @@ export function LiveSessionTimer({ activeSession, onStop }) {
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 30 }}
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#11121c]/95 backdrop-blur-xl border border-indigo-400/50 rounded-full px-5 py-2.5 shadow-2xl shadow-indigo-500/25 flex items-center gap-4"
+      className="fixed bottom-[88px] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] bg-[#11121c]/95 backdrop-blur-xl border border-indigo-400/50 rounded-full px-4 sm:px-5 py-2.5 shadow-2xl shadow-indigo-500/25 flex items-center gap-3 sm:gap-4"
     >
-      <div className="flex items-center gap-2.5">
-        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-        <span className="text-xs font-bold text-white max-w-[160px] sm:max-w-[240px] truncate">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+        <span className="text-xs font-bold text-white max-w-[110px] sm:max-w-[240px] truncate">
           {activeSession.title}
         </span>
       </div>
-      <span className="font-mono text-sm font-black text-indigo-300 bg-black/50 px-3 py-1 rounded-full border border-white/10">
+      <span className="font-mono text-xs sm:text-sm font-black text-indigo-300 bg-black/50 px-2.5 sm:px-3 py-1 rounded-full border border-white/10 shrink-0">
         {formatTimer(elapsedSeconds)}
       </span>
       <button
         type="button"
         onClick={() => onStop(elapsedSeconds)}
-        className="px-3.5 py-1.5 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all"
+        className="px-3 sm:px-3.5 py-1.5 rounded-full bg-red-500 hover:bg-red-600 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all shrink-0"
       >
         <Square className="w-3 h-3 fill-current" />
         <span>{t('btn_stop')}</span>
@@ -85,7 +86,7 @@ export function SteamPromoBanner({ showSteamPromo, steamSynced, onClose, onOpenS
           initial={{ opacity: 0, x: -40, y: 20 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={{ opacity: 0, x: -40 }}
-          className="fixed bottom-6 left-6 z-50 max-w-sm bg-[#11121c]/95 backdrop-blur-xl border border-indigo-400/50 rounded-3xl p-4 shadow-2xl shadow-indigo-500/20 flex items-start gap-3.5"
+          className="fixed bottom-[88px] left-4 right-4 lg:right-auto lg:bottom-6 lg:left-6 z-50 lg:max-w-sm bg-[#11121c]/95 backdrop-blur-xl border border-indigo-400/50 rounded-3xl p-4 shadow-2xl shadow-indigo-500/20 flex items-start gap-3.5"
         >
           <div className="p-2.5 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 shrink-0 mt-0.5">
             <RefreshCw className="w-5 h-5 animate-spin" style={{ animationDuration: '6s' }} />
@@ -95,7 +96,7 @@ export function SteamPromoBanner({ showSteamPromo, steamSynced, onClose, onOpenS
               <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
                 Рекомендація
               </span>
-              <button type="button" onClick={onClose} className="text-gray-400 hover:text-white">
+              <button type="button" onClick={onClose} className="text-gray-400 hover:text-white p-1">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -105,7 +106,7 @@ export function SteamPromoBanner({ showSteamPromo, steamSynced, onClose, onOpenS
             <button
               type="button"
               onClick={onOpenSteam}
-              className="mt-2.5 px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold transition-all"
+              className="mt-2.5 px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white text-xs font-bold transition-all"
             >
               Синхронізувати Steam →
             </button>
@@ -176,12 +177,12 @@ export default function HomeNavbar({ isCinemaView = false }) {
 
   return (
     <>
-      <nav className="flex items-start sm:items-center justify-between mb-8 sm:mb-12 gap-3">
+      <nav className="flex items-center justify-between mb-6 sm:mb-12 gap-3">
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={() => navigate('/games')}
-            className="group flex items-center gap-3 text-left"
+            className="group flex items-center gap-3 text-left active:scale-95 transition-transform"
           >
             <div
               className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-lg border border-white/20 transition-all ${
@@ -242,7 +243,7 @@ export default function HomeNavbar({ isCinemaView = false }) {
             <button
               type="button"
               onClick={() => openModal('filter')}
-              className={`group flex items-center gap-2 bg-[#0b0b12]/90 border px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] ${
+              className={`group flex items-center gap-2 bg-[#0b0b12]/90 border px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] active:scale-95 ${
                 activeFiltersCount > 0
                   ? isCinemaView
                     ? 'border-rose-400/60 text-rose-200 bg-rose-500/15'
@@ -271,7 +272,7 @@ export default function HomeNavbar({ isCinemaView = false }) {
           <button
             type="button"
             onClick={() => openModal('ai', { mode: isCinemaView ? 'movies' : 'games' })}
-            className={`group flex items-center gap-2 bg-[#0b0b12]/90 border border-white/10 px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] ${
+            className={`group flex items-center gap-2 bg-[#0b0b12]/90 border border-white/10 px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] active:scale-95 ${
               isCinemaView
                 ? 'text-rose-300 hover:text-rose-100 hover:border-rose-400/45 hover:bg-rose-500/15'
                 : 'text-purple-300 hover:text-purple-100 hover:border-purple-400/45 hover:bg-purple-500/15'
@@ -284,7 +285,7 @@ export default function HomeNavbar({ isCinemaView = false }) {
           <button
             type="button"
             onClick={handleOpenTierList}
-            className={`group flex items-center gap-2 border px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] ${
+            className={`group flex items-center gap-2 border px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] active:scale-95 ${
               isTierRoute
                 ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
                 : 'bg-[#0b0b12]/90 hover:bg-amber-500/15 text-amber-200 border-white/10 hover:border-amber-400/45'
@@ -297,7 +298,7 @@ export default function HomeNavbar({ isCinemaView = false }) {
           <button
             type="button"
             onClick={() => openModal('steam')}
-            className={`group flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] border ${
+            className={`group flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.03] active:scale-95 border ${
               profile.steamSynced
                 ? 'bg-[#0b0b12]/90 hover:bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                 : 'bg-[#0b0b12]/90 hover:bg-indigo-500/15 text-indigo-300 border-white/10'
@@ -362,83 +363,61 @@ export default function HomeNavbar({ isCinemaView = false }) {
           </div>
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.93 }}
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="md:hidden flex items-center gap-2 bg-[#0b0b12] border border-white/10 pl-2 pr-3 py-1.5 rounded-2xl text-gray-200"
+          className="md:hidden flex items-center gap-2 bg-[#0b0b12] border border-white/10 pl-2 pr-3 py-1.5 rounded-2xl text-gray-200 active:border-white/30"
         >
           {renderAvatar('w-6 h-6', 'w-3 h-3')}
-          <span className="text-xs font-bold text-white">{username}</span>
+          <span className="text-xs font-bold text-white max-w-[90px] truncate">{username}</span>
+          {activeFiltersCount > 0 && !isMobileMenuOpen && (
+            <span className="w-2 h-2 rounded-full bg-indigo-400 shrink-0" />
+          )}
           {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        </motion.button>
       </nav>
 
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -16, height: 0 }}
+            initial={{ opacity: 0, y: -12, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
-            exit={{ opacity: 0, y: -16, height: 0 }}
+            exit={{ opacity: 0, y: -12, height: 0 }}
             className="md:hidden overflow-hidden mb-6"
           >
-            <div className="bg-[#0b0b12] border border-white/15 rounded-3xl p-4 space-y-3 shadow-2xl">
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigate('/games');
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className={`py-2.5 px-2 rounded-2xl text-[11px] font-semibold border ${
-                    isGamesRoute
-                      ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
-                      : 'bg-white/5 text-white border-white/10'
-                  }`}
-                >
-                  {t('nav_library')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOpenCommunity}
-                  className={`py-2.5 px-2 rounded-2xl text-[11px] font-semibold border ${
-                    isCommunityRoute
-                      ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
-                      : 'bg-white/5 text-white border-white/10'
-                  }`}
-                >
-                  {t('nav_community')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigate('/cinema');
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className={`py-2.5 px-2 rounded-2xl text-[11px] font-semibold border ${
-                    isCinemaRoute
-                      ? 'bg-rose-500/25 text-rose-200 border-rose-400/40'
-                      : 'bg-white/5 text-rose-200 border-white/10'
-                  }`}
-                >
-                  {t('nav_movies')}
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    openModal('filter');
-                  }}
-                  className="py-2.5 px-2 rounded-2xl text-[11px] font-semibold bg-white/5 text-cyan-300 border border-white/10 flex items-center justify-center gap-1"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>{t('nav_filters')}</span>
-                </button>
+            <div className="bg-[#0b0b12]/95 backdrop-blur-xl border border-white/15 rounded-3xl p-4 space-y-3 shadow-2xl">
+              <div className="grid grid-cols-2 gap-2">
+                {(isGamesRoute || isCinemaRoute) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      openModal('filter');
+                    }}
+                    className={`py-2.5 px-3 rounded-2xl text-xs font-semibold border flex items-center justify-center gap-1.5 active:scale-95 transition-transform ${
+                      activeFiltersCount > 0
+                        ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
+                        : 'bg-white/5 text-cyan-300 border-white/10'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>{t('nav_filters')}</span>
+                    {activeFiltersCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-black">
+                        {activeFiltersCount}
+                      </span>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleOpenTierList}
-                  className="py-2.5 px-2 rounded-2xl text-[11px] font-semibold bg-white/5 text-amber-200 border border-white/10 flex items-center justify-center gap-1"
+                  className={`py-2.5 px-3 rounded-2xl text-xs font-semibold border flex items-center justify-center gap-1.5 active:scale-95 transition-transform ${
+                    isTierRoute
+                      ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                      : 'bg-white/5 text-amber-200 border-white/10'
+                  }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
                   <span>{t('nav_tier')}</span>
@@ -449,19 +428,10 @@ export default function HomeNavbar({ isCinemaView = false }) {
                     setIsMobileMenuOpen(false);
                     openModal('steam');
                   }}
-                  className="py-2.5 px-2 rounded-2xl text-[11px] font-semibold bg-white/5 text-emerald-300 border border-white/10 flex items-center justify-center gap-1"
+                  className="py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white/5 text-emerald-300 border border-white/10 flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Steam</span>
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={handleOpenProfile}
-                  className="py-2.5 px-2 rounded-2xl text-[11px] font-semibold bg-white/5 text-indigo-300 border border-white/10"
-                >
-                  Профіль
+                  <span>{profile.steamSynced ? t('nav_steam') : 'Steam'}</span>
                 </button>
                 <button
                   type="button"
@@ -469,16 +439,43 @@ export default function HomeNavbar({ isCinemaView = false }) {
                     setIsMobileMenuOpen(false);
                     openModal('ai', { mode: isCinemaView ? 'movies' : 'games' });
                   }}
-                  className="py-2.5 px-2 rounded-2xl text-[11px] font-semibold bg-white/5 text-purple-300 border border-white/10"
+                  className="py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white/5 text-purple-300 border border-white/10 flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                 >
-                  {isCinemaView ? t('nav_ai_cinema') : t('nav_ai')}
+                  <Bot className="w-3.5 h-3.5" />
+                  <span>{isCinemaView ? t('nav_ai_cinema') : t('nav_ai')}</span>
                 </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+                <div className="flex items-center gap-1.5 bg-black/50 p-1 rounded-full border border-white/10">
+                  <Globe className="w-3.5 h-3.5 text-gray-400 ml-1.5" />
+                  {[
+                    { code: 'uk', label: 'UA' },
+                    { code: 'en', label: 'EN' },
+                    { code: 'ru', label: 'RU' },
+                  ].map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => changeLanguage(l.code)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all active:scale-95 ${
+                        lang === l.code
+                          ? 'bg-indigo-500 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      {l.label}
+                    </button>
+                  ))}
+                </div>
+
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="py-2.5 px-2 rounded-2xl text-[11px] font-semibold bg-red-500/10 text-red-300 border border-red-500/20"
+                  className="px-3.5 py-2 rounded-2xl text-xs font-bold bg-red-500/10 text-red-300 border border-red-500/20 flex items-center gap-1.5 active:scale-95 transition-transform"
                 >
-                  {t('nav_logout')}
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{t('nav_logout')}</span>
                 </button>
               </div>
             </div>

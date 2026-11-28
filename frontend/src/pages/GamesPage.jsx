@@ -16,6 +16,7 @@ import {
 import LiveSearch from '../components/LiveSearch.jsx';
 import MediaCover from '../components/MediaCover.jsx';
 import SkeletonGrid from '../components/SkeletonGrid.jsx';
+import MobileStatusPicker from '../components/MobileStatusPicker.jsx';
 import { useTranslation } from '../i18n.js';
 import useItemsStore from '../store/useItemsStore.js';
 import useAuthStore from '../store/useAuthStore.js';
@@ -83,6 +84,17 @@ export default function GamesPage() {
     [t, stats]
   );
 
+  const statusOptions = useMemo(
+    () => [
+      { id: 'backlog', label: t('st_backlog'), fullLabel: t('tab_backlog') },
+      { id: 'playing', label: t('st_playing'), fullLabel: t('tab_playing') },
+      { id: 'paused', label: t('st_paused'), fullLabel: t('tab_paused') },
+      { id: 'completed', label: t('st_completed'), fullLabel: t('tab_completed') },
+      { id: 'dropped', label: t('st_dropped'), fullLabel: t('tab_dropped') },
+    ],
+    [t]
+  );
+
   const handleAddGame = (itemData, requestedStatus) => {
     addItemToLibrary(itemData, requestedStatus, {
       defaultMediaType: 'game',
@@ -133,17 +145,17 @@ export default function GamesPage() {
 
       <LiveSearch onAddGame={handleAddGame} mode="games" />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8 sm:mb-12">
-        <div className="group cursor-default bg-[#0a0c0b]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-emerald-950/85 hover:via-[#0d1914] hover:to-[#090d0b] border border-emerald-900/35 hover:border-emerald-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-7 sm:mb-12">
+        <div className="group cursor-default bg-[#0a0c0b]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-emerald-950/85 active:from-emerald-950/85 hover:via-[#0d1914] active:via-[#0d1914] hover:to-[#090d0b] active:to-[#090d0b] border border-emerald-900/35 hover:border-emerald-400/60 active:border-emerald-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.97]">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-emerald-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-emerald-200 group-active:text-emerald-200">
               {t('card_progress')}
             </span>
             <Trophy className="w-4 h-4 text-emerald-400" />
           </div>
           <div>
             <div className="flex items-baseline gap-1.5 mb-2">
-              <span className="text-2xl sm:text-3xl font-bold text-white group-hover:text-emerald-300">
+              <span className="text-2xl sm:text-3xl font-bold text-white group-hover:text-emerald-300 group-active:text-emerald-300">
                 {stats.completionRate}%
               </span>
               <span className="text-xs text-gray-500">
@@ -159,16 +171,16 @@ export default function GamesPage() {
           </div>
         </div>
 
-        <div className="group cursor-default bg-[#0c0b09]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-amber-950/85 hover:via-[#1a140b] hover:to-[#0d0b08] border border-amber-900/35 hover:border-amber-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5">
+        <div className="group cursor-default bg-[#0c0b09]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-amber-950/85 active:from-amber-950/85 hover:via-[#1a140b] active:via-[#1a140b] hover:to-[#0d0b08] active:to-[#0d0b08] border border-amber-900/35 hover:border-amber-400/60 active:border-amber-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.97]">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-amber-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-amber-200 group-active:text-amber-200">
               {t('card_activity')}
             </span>
             <Flame className="w-4 h-4 text-amber-400" />
           </div>
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-amber-300">
+              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-amber-300 group-active:text-amber-300">
                 {stats.playing}
               </div>
               <div className="text-xs text-gray-500">{t('card_playing_sub')}</div>
@@ -184,17 +196,17 @@ export default function GamesPage() {
 
         <div
           onClick={() => navigate('/profile', { state: { tab: 'games' } })}
-          className="group cursor-pointer bg-[#0b090e]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-purple-950/85 hover:via-[#181022] hover:to-[#0c0910] border border-purple-900/35 hover:border-purple-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5"
+          className="group cursor-pointer bg-[#0b090e]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-purple-950/85 active:from-purple-950/85 hover:via-[#181022] active:via-[#181022] hover:to-[#0c0910] active:to-[#0c0910] border border-purple-900/35 hover:border-purple-400/60 active:border-purple-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.96]"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-purple-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-purple-200 group-active:text-purple-200">
               {t('card_rank')}
             </span>
             <Award className="w-4 h-4 text-purple-400" />
           </div>
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-purple-300">
+              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-purple-300 group-active:text-purple-300">
                 {stats.avgRating}
                 <span className="text-xs text-gray-500">/10</span>
               </div>
@@ -213,16 +225,16 @@ export default function GamesPage() {
         <button
           type="button"
           onClick={() => openModal('roulette', { isCinemaView: false })}
-          className="group bg-[#090a10]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-indigo-950/90 hover:via-[#12142b] hover:to-[#090a10] border border-indigo-900/40 hover:border-indigo-400/65 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-300 hover:-translate-y-1.5"
+          className="group bg-[#090a10]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-indigo-950/90 active:from-indigo-950/90 hover:via-[#12142b] active:via-[#12142b] hover:to-[#090a10] active:to-[#090a10] border border-indigo-900/40 hover:border-indigo-400/65 active:border-indigo-400/65 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.96]"
         >
           <div className="flex items-center justify-between w-full mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-indigo-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-indigo-200 group-active:text-indigo-200">
               {t('card_roulette_top')}
             </span>
             <Dices className="w-4 h-4 text-indigo-400" />
           </div>
           <div>
-            <div className="text-base sm:text-xl font-bold text-white group-hover:text-indigo-300">
+            <div className="text-base sm:text-xl font-bold text-white group-hover:text-indigo-300 group-active:text-indigo-300">
               {t('card_roulette_title')}
             </div>
             <p className="text-xs text-gray-500">{t('card_roulette_sub')}</p>
@@ -230,14 +242,14 @@ export default function GamesPage() {
         </button>
       </div>
 
-      <div className="flex justify-center mb-7 sm:mb-10">
-        <div className="w-full sm:w-auto flex flex-wrap justify-center bg-[#0b0b10]/90 p-1.5 rounded-2xl border border-white/[0.08] gap-1">
+      <div className="mb-7 sm:mb-10 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex sm:justify-center">
+        <div className="flex flex-nowrap sm:flex-wrap items-center sm:justify-center overflow-x-auto no-scrollbar bg-[#0b0b10]/90 p-1.5 rounded-2xl border border-white/[0.08] gap-1">
           {filterTabs.map((tab) => (
             <button
               type="button"
               key={tab.id}
               onClick={() => setGameStatus(tab.id)}
-              className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${
+              className={`shrink-0 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
                 gameStatus === tab.id
                   ? tab.id === 'dropped'
                     ? 'bg-red-500/20 text-red-200 border border-red-400/35'
@@ -255,7 +267,7 @@ export default function GamesPage() {
       {isLoading && items.length === 0 ? (
         <SkeletonGrid count={10} />
       ) : filteredItems.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
           {filteredItems.map((item) => {
             const ownedSteam = isOwnedSteamGame(item);
             const isWishlistItem = item.status === 'wishlist' && !ownedSteam;
@@ -267,7 +279,7 @@ export default function GamesPage() {
               <div
                 key={item._id}
                 onClick={() => handleOpenDetails(item)}
-                className="group cursor-pointer bg-[#0b0b10] border border-white/[0.07] hover:border-white/25 rounded-2xl sm:rounded-3xl overflow-hidden sm:hover:-translate-y-1.5 transition-all shadow-lg flex flex-col relative"
+                className="group cursor-pointer bg-[#0b0b10] border border-white/[0.07] hover:border-white/25 active:border-indigo-400/50 rounded-2xl sm:rounded-3xl overflow-hidden sm:hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-200 shadow-lg flex flex-col relative"
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-[#0b0b10]">
                   <MediaCover
@@ -305,7 +317,7 @@ export default function GamesPage() {
                     <button
                       type="button"
                       onClick={(e) => handleRequestDelete(e, item)}
-                      className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-red-500 text-gray-200 hover:text-white border border-white/15 p-1.5 rounded-xl transition-opacity"
+                      className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-red-500 active:bg-red-500 active:scale-90 text-gray-200 hover:text-white border border-white/15 p-1.5 rounded-xl transition-all"
                       title={t('modal_delete_confirm')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -314,7 +326,7 @@ export default function GamesPage() {
                       <button
                         type="button"
                         onClick={(e) => handleStartSession(e, item)}
-                        className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-indigo-500 text-gray-200 hover:text-white border border-white/15 p-1.5 rounded-xl transition-opacity"
+                        className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-indigo-500 active:bg-indigo-500 active:scale-90 text-gray-200 hover:text-white border border-white/15 p-1.5 rounded-xl transition-all"
                         title="Запустити таймер сесії"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
@@ -325,7 +337,7 @@ export default function GamesPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-blue-600 text-blue-300 hover:text-white border border-white/15 p-1.5 rounded-xl transition-opacity"
+                      className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-blue-600 active:bg-blue-600 active:scale-90 text-blue-300 hover:text-white border border-white/15 p-1.5 rounded-xl transition-all"
                       title={t('open_steam_store')}
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -355,28 +367,32 @@ export default function GamesPage() {
                       e.stopPropagation();
                       handleOpenDetails(item);
                     }}
-                    className="w-full mb-2.5 py-1.5 px-2.5 rounded-xl bg-white/[0.03] hover:bg-indigo-500/20 border border-white/[0.07] text-[10px] text-gray-300 flex items-center justify-between"
+                    className="w-full mb-2.5 py-1.5 px-2.5 rounded-xl bg-white/[0.03] hover:bg-indigo-500/20 active:bg-indigo-500/25 active:scale-[0.97] border border-white/[0.07] text-[10px] text-gray-300 flex items-center justify-between transition-all"
                   >
                     <span>{t('btn_rate_time')}</span>
                     <span className="text-indigo-400 font-bold">+</span>
                   </button>
 
+                  <MobileStatusPicker
+                    currentStatus={currentSt}
+                    options={statusOptions}
+                    itemTitle={item.title}
+                    wishlistLabel={t('tab_wishlist')}
+                    onSelect={(nextStatus) =>
+                      updateItemStatusWithFeedback(item._id, nextStatus, item.title)
+                    }
+                  />
+
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-auto grid grid-cols-5 bg-black/60 rounded-xl p-0.5 border border-white/[0.07] gap-0.5"
+                    className="mt-auto hidden sm:grid grid-cols-5 bg-black/60 rounded-xl p-0.5 border border-white/[0.07] gap-0.5"
                   >
-                    {[
-                      { id: 'backlog', label: t('st_backlog') },
-                      { id: 'playing', label: t('st_playing') },
-                      { id: 'paused', label: t('st_paused') },
-                      { id: 'completed', label: t('st_completed') },
-                      { id: 'dropped', label: t('st_dropped') },
-                    ].map((st) => (
+                    {statusOptions.map((st) => (
                       <button
                         type="button"
                         key={st.id}
                         onClick={(e) => handleStatusChange(e, item, st.id)}
-                        className={`py-1 text-[7.5px] sm:text-[8.5px] font-bold rounded-lg truncate transition-colors ${
+                        className={`py-1 text-[8.5px] font-bold rounded-lg truncate transition-colors ${
                           currentSt === st.id
                             ? st.id === 'dropped'
                               ? 'bg-red-500/30 text-red-200 border border-red-400/35'

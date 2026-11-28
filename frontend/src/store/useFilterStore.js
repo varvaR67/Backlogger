@@ -1,23 +1,27 @@
+// frontend/src/store/useFilterStore.js
 import { create } from 'zustand';
 
-const initialFilters = {
+const initialAdvancedFilters = {
   genre: 'all',
   year: 'all',
   mediaType: 'all',
   search: '',
-  sortBy: 'popular',
+  sortBy: 'default',
 };
 
 export const useFilterStore = create((set) => ({
-  ...initialFilters,
+  gameStatus: 'all',
+  movieStatus: 'all',
+  ...initialAdvancedFilters,
 
+  setGameStatus: (gameStatus) => set({ gameStatus }),
+  setMovieStatus: (movieStatus) => set({ movieStatus }),
   setGenre: (genre) => set({ genre }),
   setYear: (year) => set({ year }),
   setMediaType: (mediaType) => set({ mediaType }),
   setSearch: (search) => set({ search }),
   setSortBy: (sortBy) => set({ sortBy }),
-  resetFilters: () => set({ ...initialFilters }),
+  resetFilters: () => set({ ...initialAdvancedFilters }),
 }));
 
 export default useFilterStore;
-

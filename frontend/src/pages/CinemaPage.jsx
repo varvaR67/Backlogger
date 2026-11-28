@@ -16,6 +16,7 @@ import {
 import LiveSearch from '../components/LiveSearch.jsx';
 import MediaCover from '../components/MediaCover.jsx';
 import SkeletonGrid from '../components/SkeletonGrid.jsx';
+import MobileStatusPicker from '../components/MobileStatusPicker.jsx';
 import { useTranslation } from '../i18n.js';
 import useItemsStore from '../store/useItemsStore.js';
 import useFilterStore from '../store/useFilterStore.js';
@@ -78,6 +79,17 @@ export default function CinemaPage() {
       { id: 'wishlist', label: t('tab_wishlist'), count: movieStats.wishlist },
     ],
     [t, movieStats]
+  );
+
+  const statusOptions = useMemo(
+    () => [
+      { id: 'backlog', label: t('st_m_backlog'), fullLabel: t('tab_m_backlog') },
+      { id: 'playing', label: t('st_m_playing'), fullLabel: t('tab_m_playing') },
+      { id: 'paused', label: t('st_paused'), fullLabel: t('tab_paused') },
+      { id: 'completed', label: t('st_m_completed'), fullLabel: t('tab_m_completed') },
+      { id: 'dropped', label: t('st_m_dropped'), fullLabel: t('tab_m_dropped') },
+    ],
+    [t]
   );
 
   const handleAddMedia = (itemData, requestedStatus) => {
@@ -160,10 +172,11 @@ export default function CinemaPage() {
           <button
             type="button"
             onClick={() => openModal('top100')}
-            className="px-4 py-2 rounded-full bg-gradient-to-r from-rose-600 to-amber-600 hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-rose-500/20 transition-all hover:scale-105"
+            className="px-4 py-2.5 rounded-full bg-gradient-to-r from-rose-600 to-amber-600 hover:opacity-95 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-rose-500/20 transition-all sm:hover:scale-105"
           >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Відкрити Плейлист Топ-100 популярних фільмів</span>
+            <Trophy className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Топ-100 популярних фільмів</span>
+            <span className="hidden sm:inline">Відкрити Плейлист Топ-100 популярних фільмів</span>
           </button>
           <button
             type="button"
@@ -171,7 +184,7 @@ export default function CinemaPage() {
               setCommunityTab('movies');
               navigate('/community');
             }}
-            className="px-4 py-2 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/15 text-rose-200 text-xs font-bold flex items-center gap-1.5 transition-all"
+            className="px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/10 active:scale-95 border border-white/15 text-rose-200 text-xs font-bold flex items-center gap-1.5 transition-all"
           >
             <MessageCircle className="w-3.5 h-3.5 text-rose-400" />
             <span>Спільнота Кіно →</span>
@@ -181,17 +194,17 @@ export default function CinemaPage() {
 
       <LiveSearch onAddGame={handleAddMedia} mode="movies" />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8 sm:mb-12">
-        <div className="group cursor-default bg-[#0d090b]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-rose-950/80 hover:via-[#1a0d12] hover:to-[#0d090b] border border-rose-900/35 hover:border-rose-400/55 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-7 sm:mb-12">
+        <div className="group cursor-default bg-[#0d090b]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-rose-950/80 active:from-rose-950/80 hover:via-[#1a0d12] active:via-[#1a0d12] hover:to-[#0d090b] active:to-[#0d090b] border border-rose-900/35 hover:border-rose-400/55 active:border-rose-400/55 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.97]">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-rose-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-rose-200 group-active:text-rose-200">
               {t('card_progress_cinema')}
             </span>
             <Film className="w-4 h-4 text-rose-400" />
           </div>
           <div>
             <div className="flex items-baseline gap-1.5 mb-2">
-              <span className="text-2xl sm:text-3xl font-bold text-white group-hover:text-rose-300">
+              <span className="text-2xl sm:text-3xl font-bold text-white group-hover:text-rose-300 group-active:text-rose-300">
                 {movieStats.completionRate}%
               </span>
               <span className="text-xs text-gray-500">
@@ -207,16 +220,16 @@ export default function CinemaPage() {
           </div>
         </div>
 
-        <div className="group cursor-default bg-[#0c0b09]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-amber-950/80 hover:via-[#1a140b] hover:to-[#0d0b08] border border-amber-900/35 hover:border-amber-400/55 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5">
+        <div className="group cursor-default bg-[#0c0b09]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-amber-950/80 active:from-amber-950/80 hover:via-[#1a140b] active:via-[#1a140b] hover:to-[#0d0b08] active:to-[#0d0b08] border border-amber-900/35 hover:border-amber-400/55 active:border-amber-400/55 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.97]">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-amber-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-amber-200 group-active:text-amber-200">
               {t('card_activity')}
             </span>
             <Flame className="w-4 h-4 text-amber-400" />
           </div>
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-amber-300">
+              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-amber-300 group-active:text-amber-300">
                 {movieStats.playing}
               </div>
               <div className="text-xs text-gray-500">{t('card_playing_sub')}</div>
@@ -232,17 +245,17 @@ export default function CinemaPage() {
 
         <div
           onClick={() => navigate('/profile', { state: { tab: 'movies' } })}
-          className="group cursor-pointer bg-[#0b090e]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-purple-950/80 hover:via-[#181022] hover:to-[#0c0910] border border-purple-900/35 hover:border-purple-400/55 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5"
+          className="group cursor-pointer bg-[#0b090e]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-purple-950/80 active:from-purple-950/80 hover:via-[#181022] active:via-[#181022] hover:to-[#0c0910] active:to-[#0c0910] border border-purple-900/35 hover:border-purple-400/55 active:border-purple-400/55 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.96]"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-purple-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-purple-200 group-active:text-purple-200">
               {t('card_taste_cinema')}
             </span>
             <Award className="w-4 h-4 text-purple-400" />
           </div>
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-purple-300">
+              <div className="text-2xl sm:text-3xl font-bold text-white group-hover:text-purple-300 group-active:text-purple-300">
                 {movieStats.avgRating}
                 <span className="text-xs text-gray-500">/10</span>
               </div>
@@ -261,16 +274,16 @@ export default function CinemaPage() {
         <button
           type="button"
           onClick={() => openModal('roulette', { isCinemaView: true })}
-          className="group bg-[#0d090c]/90 backdrop-blur-sm hover:bg-gradient-to-br hover:from-rose-950/85 hover:via-[#1f1018] hover:to-[#0d090c] border border-rose-900/40 hover:border-rose-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-300 hover:-translate-y-1.5"
+          className="group bg-[#0d090c]/90 backdrop-blur-sm hover:bg-gradient-to-br active:bg-gradient-to-br hover:from-rose-950/85 active:from-rose-950/85 hover:via-[#1f1018] active:via-[#1f1018] hover:to-[#0d090c] active:to-[#0d090c] border border-rose-900/40 hover:border-rose-400/60 active:border-rose-400/60 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-200 sm:hover:-translate-y-1.5 active:scale-[0.96]"
         >
           <div className="flex items-center justify-between w-full mb-2">
-            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-rose-200">
+            <span className="text-xs font-semibold uppercase text-gray-400 group-hover:text-rose-200 group-active:text-rose-200">
               {t('card_roulette_cinema_top')}
             </span>
             <Dices className="w-4 h-4 text-rose-400" />
           </div>
           <div>
-            <div className="text-base sm:text-xl font-bold text-white group-hover:text-rose-300">
+            <div className="text-base sm:text-xl font-bold text-white group-hover:text-rose-300 group-active:text-rose-300">
               {t('card_roulette_cinema_title')}
             </div>
             <p className="text-xs text-gray-500">{t('card_roulette_cinema_sub')}</p>
@@ -278,14 +291,14 @@ export default function CinemaPage() {
         </button>
       </div>
 
-      <div className="flex justify-center mb-7 sm:mb-10">
-        <div className="w-full sm:w-auto flex flex-wrap justify-center bg-[#0b0b10]/90 p-1.5 rounded-2xl border border-white/[0.08] gap-1">
+      <div className="mb-7 sm:mb-10 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex sm:justify-center">
+        <div className="flex flex-nowrap sm:flex-wrap items-center sm:justify-center overflow-x-auto no-scrollbar bg-[#0b0b10]/90 p-1.5 rounded-2xl border border-white/[0.08] gap-1">
           {movieFilterTabs.map((tab) => (
             <button
               type="button"
               key={tab.id}
               onClick={() => setMovieStatus(tab.id)}
-              className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${
+              className={`shrink-0 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
                 movieStatus === tab.id
                   ? tab.id === 'dropped'
                     ? 'bg-red-500/20 text-red-200 border border-red-400/35'
@@ -303,7 +316,7 @@ export default function CinemaPage() {
       {isLoading && items.length === 0 ? (
         <SkeletonGrid count={10} />
       ) : filteredMovieItems.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
           {filteredMovieItems.map((item) => {
             const isWishlistItem = item.status === 'wishlist';
             const isSeriesOrAnime =
@@ -320,7 +333,7 @@ export default function CinemaPage() {
               <div
                 key={item._id}
                 onClick={() => handleOpenDetails(item)}
-                className="group cursor-pointer bg-[#0b0b10] border border-white/[0.07] hover:border-rose-400/35 rounded-2xl sm:rounded-3xl overflow-hidden sm:hover:-translate-y-1.5 transition-all shadow-lg flex flex-col relative"
+                className="group cursor-pointer bg-[#0b0b10] border border-white/[0.07] hover:border-rose-400/35 active:border-rose-400/55 rounded-2xl sm:rounded-3xl overflow-hidden sm:hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-200 shadow-lg flex flex-col relative"
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-[#0b0b10]">
                   <MediaCover
@@ -357,7 +370,7 @@ export default function CinemaPage() {
                     <button
                       type="button"
                       onClick={(e) => handleRequestDelete(e, item)}
-                      className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-red-500 text-gray-200 hover:text-white border border-white/15 p-1.5 rounded-xl transition-opacity"
+                      className="opacity-90 sm:opacity-0 group-hover:opacity-100 bg-[#09090d]/95 hover:bg-red-500 active:bg-red-500 active:scale-90 text-gray-200 hover:text-white border border-white/15 p-1.5 rounded-xl transition-all"
                       title={t('modal_delete_confirm')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -395,7 +408,7 @@ export default function CinemaPage() {
                       <button
                         type="button"
                         onClick={(e) => handleIncrementEpisode(e, item)}
-                        className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white text-[10px] font-extrabold"
+                        className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500 active:bg-rose-500 active:scale-90 text-rose-200 hover:text-white text-[10px] font-extrabold transition-all shrink-0"
                       >
                         {t('plus_one_ep')}
                       </button>
@@ -407,29 +420,34 @@ export default function CinemaPage() {
                         e.stopPropagation();
                         handleOpenDetails(item);
                       }}
-                      className="w-full mb-2.5 py-1.5 px-2.5 rounded-xl bg-white/[0.03] hover:bg-rose-500/20 border border-white/[0.07] text-[10px] text-gray-300 flex items-center justify-between"
+                      className="w-full mb-2.5 py-1.5 px-2.5 rounded-xl bg-white/[0.03] hover:bg-rose-500/20 active:bg-rose-500/25 active:scale-[0.97] border border-white/[0.07] text-[10px] text-gray-300 flex items-center justify-between transition-all"
                     >
                       <span>{t('btn_rate_movie')}</span>
                       <span className="text-rose-400 font-bold">+</span>
                     </button>
                   )}
 
+                  <MobileStatusPicker
+                    currentStatus={item.status}
+                    options={statusOptions}
+                    itemTitle={item.title}
+                    isCinema
+                    wishlistLabel={t('tab_wishlist')}
+                    onSelect={(nextStatus) =>
+                      updateItemStatusWithFeedback(item._id, nextStatus, item.title)
+                    }
+                  />
+
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-auto grid grid-cols-5 bg-black/60 rounded-xl p-0.5 border border-white/[0.07] gap-0.5"
+                    className="mt-auto hidden sm:grid grid-cols-5 bg-black/60 rounded-xl p-0.5 border border-white/[0.07] gap-0.5"
                   >
-                    {[
-                      { id: 'backlog', label: t('st_m_backlog') },
-                      { id: 'playing', label: t('st_m_playing') },
-                      { id: 'paused', label: t('st_paused') },
-                      { id: 'completed', label: t('st_m_completed') },
-                      { id: 'dropped', label: t('st_m_dropped') },
-                    ].map((st) => (
+                    {statusOptions.map((st) => (
                       <button
                         type="button"
                         key={st.id}
                         onClick={(e) => handleStatusChange(e, item, st.id)}
-                        className={`py-1 text-[7.5px] sm:text-[8.5px] font-bold rounded-lg truncate transition-colors ${
+                        className={`py-1 text-[8.5px] font-bold rounded-lg truncate transition-colors ${
                           item.status === st.id
                             ? st.id === 'dropped'
                               ? 'bg-red-500/30 text-red-200 border border-red-400/35'
@@ -455,7 +473,7 @@ export default function CinemaPage() {
           <button
             type="button"
             onClick={() => openModal('top100')}
-            className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold inline-flex items-center gap-2"
+            className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-extrabold inline-flex items-center gap-2 transition-all"
           >
             <Trophy className="w-4 h-4" />
             <span>Відкрити Топ-100 популярних фільмів</span>
